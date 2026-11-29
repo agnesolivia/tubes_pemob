@@ -345,7 +345,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     ),
                                   ),
                                   
-                                  if (_passwordController.text.isNotEmpty) ...[
+                                  if (_passwordController.text.isNotEmpty && !
+                                  (_hasMinLength && 
+                                   _hasUppercase && 
+                                   _hasLowercase && 
+                                   _hasNumber && 
+                                   _hasSymbol)) ...[
                                     const SizedBox(height: 10),
                                     _buildPasswordChecklist(),
                                   ],

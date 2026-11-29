@@ -54,6 +54,35 @@ class _LoginScreenState extends State<LoginScreen> {
     return 'Login gagal: $error';
   }
 
+  void _onFieldChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController.addListener(_onFieldChanged);
+    _passwordController.addListener(_onFieldChanged);
+  }
+
+  String? _validateEmail(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return 'Email wajib diisi.';
+    final emailRegex = RegExp(r'^[\w\.\-]+@([\w\-]+\.)+[\w\-]{2,}$');
+    if (!emailRegex.hasMatch(text)) return 'Format email tidak valid.';
+    return null;
+  }
+
+  String? _validatePassword(String? value) {
+    if (value == null || value.isEmpty) return 'Kata sandi wajib diisi.';
+    if (value.length < 6) return 'Kata sandi minimal 6 karakter.';
+    return null;
+  }
+
+  bool get _isFormValid =>
+      _validateEmail(_emailController.text) == null &&
+      _validatePassword(_passwordController.text) == null;
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -177,7 +206,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         padding: const EdgeInsets.fromLTRB(26, 32, 26, 24),
                         child: Form(
                           key: _formKey,
-                          autovalidateMode: AutovalidateMode.onUserInteraction,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -222,19 +250,14 @@ class _LoginScreenState extends State<LoginScreen> {
                               // Input Field Email
                               TextFormField(
                                 controller: _emailController,
+                                autovalidateMode: AutovalidateMode.onUserInteraction,
                                 keyboardType: TextInputType.emailAddress,
                                 style: GoogleFonts.plusJakartaSans(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,
                                   color: const Color(0xFF0A0D14),
                                 ),
-                                validator: (value) {
-                                  final text = value?.trim() ?? '';
-                                  if (text.isEmpty) return 'Email wajib diisi.';
-                                  final emailRegex = RegExp(r'^[\w\.\-]+@([\w\-]+\.)+[\w\-]{2,}$');
-                                  if (!emailRegex.hasMatch(text)) return 'Format email tidak valid.';
-                                  return null;
-                                },
+                                validator: _validateEmail,
                                 decoration: InputDecoration(
                                   hintText: 'nama@gmail.com',
                                   hintStyle: GoogleFonts.plusJakartaSans(
@@ -284,7 +307,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               // Label Kata Sandi
                               Text(
                                 'Kata Sandi',
-                                style: GoogleFonts.plusJakartaSans(
+                                  style: GoogleFonts.plusJakartaSans(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
                                   color: const Color(0xFF0A0D14),
@@ -296,17 +319,14 @@ class _LoginScreenState extends State<LoginScreen> {
                               // Input Field Kata Sandi
                               TextFormField(
                                 controller: _passwordController,
+                                autovalidateMode: AutovalidateMode.onUserInteraction,
                                 obscureText: _obscurePassword,
                                 style: GoogleFonts.plusJakartaSans(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,
                                   color: const Color(0xFF0A0D14),
                                 ),
-                                validator: (value) {
-                                  if (value == null || value.isEmpty) return 'Kata sandi wajib diisi.';
-                                  if (value.length < 6) return 'Kata sandi minimal 6 karakter.';
-                                  return null;
-                                },
+                                validator: _validatePassword,
                                 decoration: InputDecoration(
                                   hintText: 'Masukkan kata sandi',
                                   hintStyle: GoogleFonts.plusJakartaSans(

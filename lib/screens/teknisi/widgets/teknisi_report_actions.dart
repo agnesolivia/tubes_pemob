@@ -2,17 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:tubes_pemob/constants/app_colors.dart';
 import 'package:tubes_pemob/models/report_model.dart';
+import 'package:tubes_pemob/models/technician_task_item.dart';
+import 'package:tubes_pemob/models/user_model.dart';
+import 'package:tubes_pemob/screens/teknisi/form_penyelesaian_screen.dart';
+import 'package:tubes_pemob/services/auth_service.dart';
+import 'package:tubes_pemob/services/report_service.dart';
+import 'package:tubes_pemob/services/storage_service.dart';
 
 /// Bagian tombol aksi khusus role Teknisi pada `DetailLaporanScreen`.
-/// Mode saat ini masih UI-only: tombol "Mulai Kerjakan" dan "Selesaikan Tugas"
-/// dapat dicoba langsung tanpa proses tulis backend.
-class TeknisiReportActions extends StatelessWidget {
+class TeknisiReportActions extends StatefulWidget {
   final ReportStatus status;
 
-  /// Menandakan apakah user saat ini adalah teknisi yang ditugaskan (PIC tiket).
-  /// Teknisi lain yang membuka tiket hanya memiliki akses baca (read-only).
+  /// true jika user saat ini adalah teknisi yang ditugaskan (PIC tiket).
   final bool isAssignedTechnician;
 
+  /// Data tiket. Wajib diisi agar tombol tersambung ke ReportService.
+  final ReportModel? report;
+
+  /// Override opsional (mis. untuk mode legacy/preview).
   final VoidCallback? onStartWork;
   final VoidCallback? onCompleteWork;
 
@@ -20,11 +27,22 @@ class TeknisiReportActions extends StatelessWidget {
     super.key,
     required this.status,
     this.isAssignedTechnician = true,
+    this.report,
     this.onStartWork,
     this.onCompleteWork,
   });
 
-  void _showPreviewSnackBar(BuildContext context, String message) {
+  @override
+  State<TeknisiReportActions> createState() => _TeknisiReportActionsState();
+}
+
+class _TeknisiReportActionsState extends State<TeknisiReportActions> {
+  bool _isLoading = false;
+
+  String _cleanError(Object e) =>
+      e.toString().replaceFirst('Exception: ', '').trim();
+
+  void _showMessage(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -36,32 +54,111 @@ class TeknisiReportActions extends StatelessWidget {
               fontWeight: FontWeight.w500,
             ),
           ),
-          backgroundColor: AppColors.primaryBlue,
+          backgroundColor:
+              isError ? const Color(0xFFDC2626) : AppColors.primaryBlue,
           behavior: SnackBarBehavior.floating,
         ),
       );
   }
 
+  Future<UserModel> _currentTeknisi() async {
+    final uid = AuthService.instance.currentUser?.uid;
+    if (uid == null) {
+      throw Exception('Sesi login tidak ditemukan. Silakan login ulang.');
+    }
+    final user = await AuthService.instance.getUserData(uid);
+    if (user == null) {
+      throw Exception('Data pengguna tidak ditemukan.');
+    }
+    return user;
+  }
+
+  Future<void> _handleStartWork() async {
+    if (widget.onStartWork != null) {
+      widget.onStartWork!();
+      return;
+    }
+
+    final report = widget.report;
+    if (report == null) {
+      _showMessage('Data laporan tidak tersedia.', isError: true);
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      final teknisi = await _currentTeknisi();
+      await ReportService.instance.startWork(
+        report: report,
+        teknisi: teknisi,
+      );
+      if (!mounted) return;
+      _showMessage('Status tugas berubah menjadi Sedang Dikerjakan.');
+    } catch (e) {
+      if (!mounted) return;
+      _showMessage(_cleanError(e), isError: true);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _handleCompleteWork() async {
+    if (widget.onCompleteWork != null) {
+      widget.onCompleteWork!();
+      return;
+    }
+
+    final report = widget.report;
+    if (report == null) {
+      _showMessage('Data laporan tidak tersedia.', isError: true);
+      return;
+    }
+
+    final success = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FormPenyelesaianScreen(
+          task: TechnicianTaskItem.fromReport(report),
+          onSubmit: (task, fotoSesudah, catatan) async {
+            final teknisi = await _currentTeknisi();
+            final fotoBase64 =
+                await StorageService.instance.compressPickedFile(fotoSesudah);
+
+            await ReportService.instance.completeWork(
+              report: report,
+              fotoSesudahBase64: fotoBase64,
+              catatanTeknisi: catatan,
+              teknisi: teknisi,
+            );
+          },
+        ),
+      ),
+    );
+
+    if (success == true && mounted) {
+      _showMessage('Tugas berhasil diselesaikan.');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (!isAssignedTechnician) return const SizedBox.shrink();
+    if (!widget.isAssignedTechnician) return const SizedBox.shrink();
 
     Widget? button;
 
-    if (status == ReportStatus.assigned) {
+    if (widget.status == ReportStatus.assigned) {
       button = ElevatedButton.icon(
-        onPressed: () {
-          if (onStartWork != null) {
-            onStartWork!();
-          } else {
-            // TODO: Sambungkan ke ReportService.instance.startWork(...)
-            _showPreviewSnackBar(
-              context,
-              'UI Preview: Status tugas berubah menjadi Sedang Dikerjakan.',
-            );
-          }
-        },
-        icon: const Icon(Icons.play_arrow_rounded, size: 23),
+        onPressed: _isLoading ? null : _handleStartWork,
+        icon: _isLoading
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: AppColors.white,
+                ),
+              )
+            : const Icon(Icons.play_arrow_rounded, size: 23),
         label: Text(
           'Mulai Kerjakan',
           style: GoogleFonts.plusJakartaSans(
@@ -79,19 +176,9 @@ class TeknisiReportActions extends StatelessWidget {
           ),
         ),
       );
-    } else if (status == ReportStatus.inProgress) {
+    } else if (widget.status == ReportStatus.inProgress) {
       button = ElevatedButton.icon(
-        onPressed: () {
-          if (onCompleteWork != null) {
-            onCompleteWork!();
-          } else {
-            // TODO: Navigasi ke FormPenyelesaianScreen
-            _showPreviewSnackBar(
-              context,
-              'UI Preview: Membuka Form Penyelesaian Tugas.',
-            );
-          }
-        },
+        onPressed: _handleCompleteWork,
         icon: const Icon(Icons.check_rounded, size: 22),
         label: Text(
           'Selesaikan Tugas',
@@ -110,7 +197,7 @@ class TeknisiReportActions extends StatelessWidget {
           ),
         ),
       );
-    } else if (status == ReportStatus.resolved) {
+    } else if (widget.status == ReportStatus.resolved) {
       button = Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 15),

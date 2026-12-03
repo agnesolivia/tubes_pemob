@@ -64,6 +64,43 @@ class StorageService {
     return base64Encode(compressedBytes);
   }
 
+  /// Mengompresi foto yang SUDAH dipilih (XFile) lalu mengembalikan String Base64.
+  /// Dipakai oleh FormPenyelesaianScreen, yang mengambil foto sendiri
+  /// lewat ImagePicker dan hanya menyerahkan XFile ke service.
+  Future<String> compressPickedFile(XFile file) async {
+    final Uint8List originalBytes = await file.readAsBytes();
+
+    Uint8List compressedBytes = await FlutterImageCompress.compressWithList(
+      originalBytes,
+      minWidth: 800,
+      minHeight: 800,
+      quality: 65,
+      format: CompressFormat.jpeg,
+    );
+
+    if (compressedBytes.lengthInBytes > _maxRawBytes) {
+      compressedBytes = await FlutterImageCompress.compressWithList(
+        compressedBytes,
+        minWidth: 600,
+        minHeight: 600,
+        quality: 45,
+        format: CompressFormat.jpeg,
+      );
+    }
+
+    if (compressedBytes.isEmpty) {
+      throw Exception('Gagal memproses gambar. Silakan coba foto lain.');
+    }
+
+    if (compressedBytes.lengthInBytes > _hardLimitBytes) {
+      throw Exception(
+        'Ukuran foto terlalu besar setelah dikompresi. Gunakan foto dengan detail lebih sederhana.',
+      );
+    }
+
+    return base64Encode(compressedBytes);
+  }
+
   /// Mengubah String Base64 dari Firestore kembali menjadi Uint8List untuk Image.memory().
   /// Mengembalikan null jika string kosong atau rusak.
   Uint8List? base64ToBytes(String? base64String) {

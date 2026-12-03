@@ -372,7 +372,13 @@ class _DetailLaporanScreenState extends State<DetailLaporanScreen> {
       case UserRole.admin:
         return AdminReportActions(report: report);
       case UserRole.teknisi:
-        return TeknisiReportActions(status: report.status);
+        final teknisiUid = AuthService.instance.currentUser?.uid;
+        return TeknisiReportActions(
+          status: report.status,
+          isAssignedTechnician:
+              teknisiUid != null && report.teknisiId == teknisiUid,
+          report: report,
+        );
       case UserRole.pelapor:
         final currentUid = AuthService.instance.currentUser?.uid;
         return PelaporReportActions(

@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:tubes_pemob/constants/app_colors.dart';
 import 'package:tubes_pemob/models/report_model.dart';
 import 'package:tubes_pemob/models/technician_task_item.dart';
+import 'package:tubes_pemob/models/user_model.dart';
 import 'package:tubes_pemob/screens/shared/detail_laporan_screen.dart';
 
 // ============================================================
@@ -195,7 +196,8 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
       context,
       MaterialPageRoute(
         builder: (context) => DetailLaporanScreen(
-          task: task,
+          reportId: task.id,
+          userRole: UserRole.teknisi,
         ),
       ),
     );

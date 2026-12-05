@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:tubes_pemob/models/user_model.dart';
 import 'package:tubes_pemob/screens/admin/admin_dashboard_screen.dart';
 import 'package:tubes_pemob/screens/admin/kelola_laporan_screen.dart';
 import 'package:tubes_pemob/screens/shared/notification_screen.dart';
-import 'package:tubes_pemob/screens/shared/profile_screen.dart';
+import '../shared/profile_screen.dart';
 import 'package:tubes_pemob/screens/shared/scan_qr_screen.dart';
 import 'package:tubes_pemob/widgets/bottom_navbar.dart';
 

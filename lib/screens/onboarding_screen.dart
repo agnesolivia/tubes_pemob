@@ -57,7 +57,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         statusBarColor: Colors.transparent,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.primaryBlue,
+        backgroundColor: const Color(0xFF173B6C),
         body: Stack(
           children: [
             // 1. Gambar Gelombang Atas dari Assets

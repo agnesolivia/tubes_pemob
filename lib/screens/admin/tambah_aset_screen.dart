@@ -161,10 +161,8 @@ class _TambahAsetScreenState extends State<TambahAsetScreen> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(
-            builder: (_) => DetailAsetScreen(
-              asset: createdAssets.first,
-              scrollToQr: true,
-            ),
+            builder: (_) =>
+                DetailAsetScreen(asset: createdAssets.first, scrollToQr: true),
           ),
         );
       } else {
@@ -205,14 +203,14 @@ class _TambahAsetScreenState extends State<TambahAsetScreen> {
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: AppColors.primaryBlue,
+        statusBarColor: const Color(0xFF173B6C),
         systemNavigationBarColor: AppColors.white,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
-          backgroundColor: AppColors.primaryBlue,
+          backgroundColor: const Color(0xFF173B6C),
           foregroundColor: AppColors.white,
           elevation: 0,
           centerTitle: true,
@@ -229,8 +227,9 @@ class _TambahAsetScreenState extends State<TambahAsetScreen> {
           stream: AssetService.instance.streamAllAssets(),
           builder: (context, snapshot) {
             final allAssets = snapshot.data ?? [];
-            final gedungSuggestions =
-                AssetService.instance.extractUniqueGedung(allAssets);
+            final gedungSuggestions = AssetService.instance.extractUniqueGedung(
+              allAssets,
+            );
             final ruanganSuggestions = _gedung.trim().isEmpty
                 ? <String>[]
                 : AssetService.instance.extractUniqueRuangan(
@@ -521,7 +520,8 @@ class _TambahAsetScreenState extends State<TambahAsetScreen> {
     if (rawNama.isNotEmpty && !isBatch) {
       previewText = 'Nama tersimpan: $rawNama';
     } else if (rawNama.isNotEmpty && isBatch && !hasHash) {
-      final startNum = _getExistingMaxNumber(
+      final startNum =
+          _getExistingMaxNumber(
             allAssets,
             gedung: _gedung,
             ruangan: _ruangan,
@@ -809,11 +809,7 @@ class _TambahAsetScreenState extends State<TambahAsetScreen> {
         fontSize: 11.5,
         color: AppColors.textSecondary,
       ),
-      prefixIcon: Icon(
-        icon,
-        size: 18,
-        color: AppColors.textSecondary,
-      ),
+      prefixIcon: Icon(icon, size: 18, color: AppColors.textSecondary),
       filled: true,
       fillColor: const Color(0xFFF7F9FD),
       contentPadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 13),
@@ -827,10 +823,7 @@ class _TambahAsetScreenState extends State<TambahAsetScreen> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(13),
-        borderSide: const BorderSide(
-          color: AppColors.primaryBlue,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: AppColors.primaryBlue, width: 1.5),
       ),
     );
   }
@@ -846,9 +839,9 @@ class _BatchRowController {
     String initialNama = '',
     required this.initialKategori,
     this.jumlah = 1,
-  })  : kategori = initialKategori,
-        namaController = TextEditingController(text: initialNama),
-        jumlahController = TextEditingController(text: '$jumlah');
+  }) : kategori = initialKategori,
+       namaController = TextEditingController(text: initialNama),
+       jumlahController = TextEditingController(text: '$jumlah');
 
   final String initialKategori;
 

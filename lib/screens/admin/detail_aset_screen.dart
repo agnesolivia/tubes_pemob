@@ -280,14 +280,14 @@ class _DetailAsetScreenState extends State<DetailAsetScreen> {
 
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle.light.copyWith(
-            statusBarColor: AppColors.primaryBlue,
+            statusBarColor: const Color(0xFF173B6C),
             systemNavigationBarColor: AppColors.white,
             systemNavigationBarIconBrightness: Brightness.dark,
           ),
           child: Scaffold(
             backgroundColor: AppColors.background,
             appBar: AppBar(
-              backgroundColor: AppColors.primaryBlue,
+              backgroundColor: const Color(0xFF173B6C),
               foregroundColor: AppColors.white,
               elevation: 0,
               centerTitle: true,

@@ -94,11 +94,7 @@ class _KelolaAsetScreenState extends State<KelolaAsetScreen> {
                 effectiveBuilding.trim().toLowerCase() &&
             !asset.hasRuangan,
       );
-      return [
-        'Semua Ruangan',
-        if (hasNoRoom) _noRoomFilterLabel,
-        ...rooms,
-      ];
+      return ['Semua Ruangan', if (hasNoRoom) _noRoomFilterLabel, ...rooms];
     }
 
     final Map<String, String> allRoomsMap = {};
@@ -116,11 +112,7 @@ class _KelolaAsetScreenState extends State<KelolaAsetScreen> {
     final sorted = allRoomsMap.values.toList()
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
-    return [
-      'Semua Ruangan',
-      if (hasAnyNoRoom) _noRoomFilterLabel,
-      ...sorted,
-    ];
+    return ['Semua Ruangan', if (hasAnyNoRoom) _noRoomFilterLabel, ...sorted];
   }
 
   bool _hasActiveFilter({
@@ -152,30 +144,31 @@ class _KelolaAsetScreenState extends State<KelolaAsetScreen> {
     final query = _searchController.text.trim().toLowerCase();
 
     return assets.where((asset) {
-      final matchesSearch = query.isEmpty ||
+      final matchesSearch =
+          query.isEmpty ||
           asset.nama.toLowerCase().contains(query) ||
           asset.gedung.toLowerCase().contains(query) ||
           asset.ruangan.toLowerCase().contains(query) ||
           asset.id.toLowerCase().contains(query);
 
-      final matchesBuilding = effectiveBuilding == 'Semua Gedung' ||
+      final matchesBuilding =
+          effectiveBuilding == 'Semua Gedung' ||
           asset.gedung.trim().toLowerCase() ==
               effectiveBuilding.trim().toLowerCase();
 
-      final matchesRoom = effectiveRoom == 'Semua Ruangan' ||
+      final matchesRoom =
+          effectiveRoom == 'Semua Ruangan' ||
           (effectiveRoom == _noRoomFilterLabel
               ? !asset.hasRuangan
               : asset.ruangan.trim().toLowerCase() ==
-                  effectiveRoom.trim().toLowerCase());
+                    effectiveRoom.trim().toLowerCase());
 
-      final matchesCategory = effectiveCategory == 'Semua Kategori' ||
+      final matchesCategory =
+          effectiveCategory == 'Semua Kategori' ||
           asset.kategori.trim().toLowerCase() ==
               effectiveCategory.trim().toLowerCase();
 
-      return matchesSearch &&
-          matchesBuilding &&
-          matchesRoom &&
-          matchesCategory;
+      return matchesSearch && matchesBuilding && matchesRoom && matchesCategory;
     }).toList();
   }
 
@@ -190,10 +183,7 @@ class _KelolaAsetScreenState extends State<KelolaAsetScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => DetailAsetScreen(
-          asset: asset,
-          scrollToQr: scrollToQr,
-        ),
+        builder: (_) => DetailAsetScreen(asset: asset, scrollToQr: scrollToQr),
       ),
     );
   }
@@ -202,14 +192,14 @@ class _KelolaAsetScreenState extends State<KelolaAsetScreen> {
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: AppColors.primaryBlue,
+        statusBarColor: const Color(0xFF173B6C),
         systemNavigationBarColor: AppColors.white,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.primaryBlue,
+        backgroundColor: const Color(0xFF173B6C),
         appBar: AppBar(
-          backgroundColor: AppColors.primaryBlue,
+          backgroundColor: const Color(0xFF173B6C),
           foregroundColor: AppColors.white,
           elevation: 0,
           centerTitle: true,
@@ -284,8 +274,8 @@ class _KelolaAsetScreenState extends State<KelolaAsetScreen> {
                 final buildingOptions = _buildBuildingOptions(allAssets);
                 final effectiveBuilding =
                     buildingOptions.contains(_selectedBuilding)
-                        ? _selectedBuilding
-                        : 'Semua Gedung';
+                    ? _selectedBuilding
+                    : 'Semua Gedung';
 
                 final roomOptions = _buildRoomOptions(
                   allAssets,
@@ -298,8 +288,8 @@ class _KelolaAsetScreenState extends State<KelolaAsetScreen> {
                 final categoryOptions = _buildCategoryOptions(allAssets);
                 final effectiveCategory =
                     categoryOptions.contains(_selectedCategory)
-                        ? _selectedCategory
-                        : 'Semua Kategori';
+                    ? _selectedCategory
+                    : 'Semua Kategori';
 
                 final isFiltering = _hasActiveFilter(
                   effectiveBuilding: effectiveBuilding,
@@ -346,12 +336,7 @@ class _KelolaAsetScreenState extends State<KelolaAsetScreen> {
                           ? _buildEmptyState(isFiltering: isFiltering)
                           : ListView.separated(
                               physics: const BouncingScrollPhysics(),
-                              padding: const EdgeInsets.fromLTRB(
-                                20,
-                                4,
-                                20,
-                                96,
-                              ),
+                              padding: const EdgeInsets.fromLTRB(20, 4, 20, 96),
                               itemCount: filteredAssets.length,
                               separatorBuilder: (_, __) =>
                                   const SizedBox(height: 11),
@@ -360,10 +345,8 @@ class _KelolaAsetScreenState extends State<KelolaAsetScreen> {
                                 return _AssetListTile(
                                   asset: asset,
                                   onTap: () => _openDetailAset(asset),
-                                  onQrTap: () => _openDetailAset(
-                                    asset,
-                                    scrollToQr: true,
-                                  ),
+                                  onQrTap: () =>
+                                      _openDetailAset(asset, scrollToQr: true),
                                 );
                               },
                             ),
@@ -666,9 +649,7 @@ class _KelolaAsetScreenState extends State<KelolaAsetScreen> {
             ),
             const SizedBox(height: 18),
             Text(
-              isFiltering
-                  ? 'Aset tidak ditemukan'
-                  : 'Belum Ada Aset Terdaftar',
+              isFiltering ? 'Aset tidak ditemukan' : 'Belum Ada Aset Terdaftar',
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 16,

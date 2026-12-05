@@ -4,9 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:tubes_pemob/constants/app_colors.dart';
 import 'package:tubes_pemob/models/user_model.dart';
 import 'package:tubes_pemob/screens/pelapor/form_pengaduan_screen.dart';
-import 'package:tubes_pemob/screens/pelapor/history_laporan_screen.dart';
 import 'package:tubes_pemob/screens/shared/detail_laporan_screen.dart';
-import 'package:tubes_pemob/screens/shared/profile_screen.dart';
 import 'package:tubes_pemob/services/auth_service.dart';
 import 'package:tubes_pemob/models/report_model.dart';
 import 'package:tubes_pemob/services/report_service.dart';
@@ -33,11 +31,7 @@ class PelaporHomeScreen extends StatelessWidget {
       onSwitchTab!(1);
       return;
     }
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const RiwayatLaporanPage(),
-      ),
-    );
+    Navigator.pushNamed(context, '/riwayat-laporan');
   }
 
   void _openProfileScreen(BuildContext context) {
@@ -45,11 +39,7 @@ class PelaporHomeScreen extends StatelessWidget {
       onSwitchTab!(3);
       return;
     }
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const ProfileScreen(),
-      ),
-    );
+    Navigator.pushNamed(context, '/profile');
   }
 
   ({int step, String percent, String stageText}) _progressFromStatus(
@@ -169,7 +159,7 @@ class PelaporHomeScreen extends StatelessWidget {
                                               AuthService
                                                   .instance.currentUser!.uid,
                                             ),
-                                            
+
                                   builder: (context, snapshot) {
                                     final user = snapshot.data;
                                     final nama = user?.nama ??
@@ -630,6 +620,7 @@ class PelaporHomeScreen extends StatelessWidget {
             ),
           ],
         ),
+
       ),
     );
   }

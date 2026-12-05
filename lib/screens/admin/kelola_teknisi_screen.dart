@@ -48,8 +48,8 @@ class _KelolaTeknisiScreenState extends State<KelolaTeknisiScreen> {
   void initState() {
     super.initState();
     _techniciansStream = AuthService.instance.streamTechnicians();
-    _taskCountsStream =
-        ReportService.instance.streamTechnicianActiveTaskCounts();
+    _taskCountsStream = ReportService.instance
+        .streamTechnicianActiveTaskCounts();
   }
 
   @override
@@ -97,7 +97,8 @@ class _KelolaTeknisiScreenState extends State<KelolaTeknisiScreen> {
     final query = _techSearchController.text.trim().toLowerCase();
     final list = allTechnicians.where((tech) {
       final activeCount = taskCounts[tech.uid] ?? 0;
-      final matchesSearch = query.isEmpty ||
+      final matchesSearch =
+          query.isEmpty ||
           tech.nama.toLowerCase().contains(query) ||
           tech.email.toLowerCase().contains(query);
       final matchesWorkload = switch (_selectedWorkloadFilter) {
@@ -166,8 +167,7 @@ class _KelolaTeknisiScreenState extends State<KelolaTeknisiScreen> {
     } catch (e) {
       if (!mounted || requestId != _searchRequestId) return;
       setState(() {
-        _candidateSearchError =
-            e.toString().replaceFirst('Exception: ', '');
+        _candidateSearchError = e.toString().replaceFirst('Exception: ', '');
         _isSearchingCandidates = false;
       });
     }
@@ -195,10 +195,8 @@ class _KelolaTeknisiScreenState extends State<KelolaTeknisiScreen> {
     final scannedUid = await Navigator.push<String>(
       context,
       MaterialPageRoute(
-        builder: (_) => const ScanQrScreen(
-          mode: ScanQrMode.user,
-          role: UserRole.admin,
-        ),
+        builder: (_) =>
+            const ScanQrScreen(mode: ScanQrMode.user, role: UserRole.admin),
       ),
     );
     if (scannedUid == null || scannedUid.trim().isEmpty || !mounted) return;
@@ -314,14 +312,14 @@ class _KelolaTeknisiScreenState extends State<KelolaTeknisiScreen> {
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: AppColors.primaryBlue,
+        statusBarColor: const Color(0xFF173B6C),
         systemNavigationBarColor: AppColors.white,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.primaryBlue,
+        backgroundColor: const Color(0xFF173B6C),
         appBar: AppBar(
-          backgroundColor: AppColors.primaryBlue,
+          backgroundColor: const Color(0xFF173B6C),
           foregroundColor: AppColors.white,
           elevation: 0,
           centerTitle: true,
@@ -496,8 +494,9 @@ class _KelolaTeknisiScreenState extends State<KelolaTeknisiScreen> {
     required Map<String, int> taskCounts,
   }) {
     final technicians = _filterTechnicians(allTechnicians, taskCounts);
-    final availableCount =
-        allTechnicians.where((t) => (taskCounts[t.uid] ?? 0) == 0).length;
+    final availableCount = allTechnicians
+        .where((t) => (taskCounts[t.uid] ?? 0) == 0)
+        .length;
     final busyCount = allTechnicians.length - availableCount;
     final displayedActiveTickets = technicians.fold<int>(
       0,
@@ -537,8 +536,7 @@ class _KelolaTeknisiScreenState extends State<KelolaTeknisiScreen> {
               final chip = chips[index];
               final selected = _selectedWorkloadFilter == chip.key;
               return InkWell(
-                onTap: () =>
-                    setState(() => _selectedWorkloadFilter = chip.key),
+                onTap: () => setState(() => _selectedWorkloadFilter = chip.key),
                 borderRadius: BorderRadius.circular(20),
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 13),
@@ -547,8 +545,9 @@ class _KelolaTeknisiScreenState extends State<KelolaTeknisiScreen> {
                     color: selected ? AppColors.primaryBlue : AppColors.white,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color:
-                          selected ? AppColors.primaryBlue : AppColors.border,
+                      color: selected
+                          ? AppColors.primaryBlue
+                          : AppColors.border,
                     ),
                   ),
                   child: Text(
@@ -556,8 +555,9 @@ class _KelolaTeknisiScreenState extends State<KelolaTeknisiScreen> {
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color:
-                          selected ? AppColors.white : AppColors.textSecondary,
+                      color: selected
+                          ? AppColors.white
+                          : AppColors.textSecondary,
                     ),
                   ),
                 ),
@@ -683,9 +683,7 @@ class _KelolaTeknisiScreenState extends State<KelolaTeknisiScreen> {
           ),
         ],
         const SizedBox(height: 10),
-        Expanded(
-          child: _buildRegisterTabBody(trimmedQuery),
-        ),
+        Expanded(child: _buildRegisterTabBody(trimmedQuery)),
       ],
     );
   }
@@ -751,8 +749,9 @@ class _KelolaTeknisiScreenState extends State<KelolaTeknisiScreen> {
         final user = _candidateResults[index];
         return PelaporCandidateCard(
           user: user,
-          onMakeTechnician:
-              _isProcessing ? null : () => _promoteToTechnician(user),
+          onMakeTechnician: _isProcessing
+              ? null
+              : () => _promoteToTechnician(user),
         );
       },
     );
@@ -829,12 +828,7 @@ class _KelolaTeknisiScreenState extends State<KelolaTeknisiScreen> {
   }) {
     return Center(
       child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(
-          28,
-          28,
-          28,
-          extraBottomPadding ? 96 : 28,
-        ),
+        padding: EdgeInsets.fromLTRB(28, 28, 28, extraBottomPadding ? 96 : 28),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

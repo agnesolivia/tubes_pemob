@@ -54,8 +54,9 @@ class _TeknisiReportActionsState extends State<TeknisiReportActions> {
               fontWeight: FontWeight.w500,
             ),
           ),
-          backgroundColor:
-              isError ? const Color(0xFFDC2626) : AppColors.primaryBlue,
+          backgroundColor: isError
+              ? const Color(0xFFDC2626)
+              : AppColors.primaryBlue,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -88,10 +89,7 @@ class _TeknisiReportActionsState extends State<TeknisiReportActions> {
     setState(() => _isLoading = true);
     try {
       final teknisi = await _currentTeknisi();
-      await ReportService.instance.startWork(
-        report: report,
-        teknisi: teknisi,
-      );
+      await ReportService.instance.startWork(report: report, teknisi: teknisi);
       if (!mounted) return;
       _showMessage('Status tugas berubah menjadi Sedang Dikerjakan.');
     } catch (e) {
@@ -121,8 +119,9 @@ class _TeknisiReportActionsState extends State<TeknisiReportActions> {
           task: TechnicianTaskItem.fromReport(report),
           onSubmit: (task, fotoSesudah, catatan) async {
             final teknisi = await _currentTeknisi();
-            final fotoBase64 =
-                await StorageService.instance.compressPickedFile(fotoSesudah);
+            final fotoBase64 = await StorageService.instance.compressPickedFile(
+              fotoSesudah,
+            );
 
             await ReportService.instance.completeWork(
               report: report,

@@ -8,6 +8,8 @@ import 'package:tubes_pemob/models/user_model.dart';
 import 'package:tubes_pemob/services/auth_service.dart';
 import 'package:tubes_pemob/services/notification_service.dart';
 import 'package:tubes_pemob/services/storage_service.dart';
+import 'package:tubes_pemob/models/report_model.dart';
+import 'package:tubes_pemob/services/report_service.dart';
 
 class _ProfileColors {
   static const primary = AppColors.primaryBlue;
@@ -39,8 +41,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message, style: GoogleFonts.plusJakartaSans()),
-        backgroundColor:
-            isError ? _ProfileColors.danger : _ProfileColors.primary,
+        backgroundColor: isError
+            ? _ProfileColors.danger
+            : _ProfileColors.primary,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -193,8 +196,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         );
                         _showSnackBar('Foto profil dihapus.');
                       } catch (e) {
-                        _showSnackBar('Gagal menghapus foto: $e',
-                            isError: true);
+                        _showSnackBar(
+                          'Gagal menghapus foto: $e',
+                          isError: true,
+                        );
                       }
                     },
                   ),
@@ -211,10 +216,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final description = switch (user.role) {
       UserRole.pelapor =>
         'Tunjukkan QR ini kepada Admin untuk verifikasi atau aktivasi peran teknisi.',
-      UserRole.teknisi =>
-        'Kartu identitas digital akun Teknisi SnaFix kamu.',
-      UserRole.admin =>
-        'Kartu identitas digital akun Admin SnaFix kamu.',
+      UserRole.teknisi => 'Kartu identitas digital akun Teknisi SnaFix kamu.',
+      UserRole.admin => 'Kartu identitas digital akun Admin SnaFix kamu.',
     };
 
     showModalBottomSheet(
@@ -263,7 +266,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   decoration: BoxDecoration(
                     color: AppColors.white,
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: _ProfileColors.border, width: 1.5),
+                    border: Border.all(
+                      color: _ProfileColors.border,
+                      width: 1.5,
+                    ),
                     boxShadow: const [
                       BoxShadow(
                         color: Color(0x0D000000),
@@ -548,9 +554,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
             statusBarColor: Colors.transparent,
           ),
           child: Scaffold(
-            backgroundColor: AppColors.primaryBlue,
+            backgroundColor: Colors.transparent,
             body: Stack(
               children: [
+                // Background gradasi bagian bawah
+                  Positioned.fill(
+                    child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                        colors: [
+                        Color(0xFF173B6C),
+                        Color(0xFF2563EB),
+                        Color(0xFF0F766E),
+                        ],
+                        stops: [0.0, 0.5, 1.0],
+                      ),
+                    ),
+                  ),
+                ),
+
                 // 1. Gambar Gelombang Biru Atas
                 Positioned(
                   top: 0,
@@ -587,9 +611,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             children: [
                               _buildProfileCard(user),
                               const SizedBox(height: 18),
+
+                              if (user.role == UserRole.pelapor) ...[
+                                _buildReportSummary(user.uid),
+                                const SizedBox(height: 18),
+                              ],
+
                               _buildSettings(user),
-                              const SizedBox(height: 22),
-                              _buildLogoutButton(),
                             ],
                           ),
                         ),
@@ -605,15 +633,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // HEADER
-  Widget _buildHeader(UserModel user) {
-    final subtitle = switch (user.role) {
-      UserRole.pelapor => 'Informasi akun',
-      UserRole.admin => 'Informasi akun & pengaturan admin',
-      UserRole.teknisi => 'Informasi akun & pengaturan teknisi',
-    };
+  
+// HEADER
+Widget _buildHeader(UserModel user) {
+  final subtitle = switch (user.role) {
+    UserRole.pelapor => 'Informasi akun',
+    UserRole.admin => 'Informasi akun & pengaturan admin',
+    UserRole.teknisi => 'Informasi akun & pengaturan teknisi',
+  };
 
-    return SafeArea(
+  return Container(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.centerLeft,
+        end: Alignment.centerRight,
+        colors: [
+          Color(0xFF173B6C), // Navy
+          Color(0xFF2563EB), // Royal Blue
+          Color(0xFF0F766E), // Teal
+        ],
+        stops: [0.0, 0.5, 1.0],
+      ),
+    ),
+    child: SafeArea(
       bottom: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
@@ -666,8 +708,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   // PROFILE CARD
   Widget _buildProfileCard(UserModel user) {
@@ -691,8 +734,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   alignment: Alignment.center,
                   child: () {
-                    final bytes =
-                        StorageService.instance.base64ToBytes(user.photoBase64);
+                    final bytes = StorageService.instance.base64ToBytes(
+                      user.photoBase64,
+                    );
                     if (bytes != null) {
                       return ClipOval(
                         child: Image.memory(
@@ -816,6 +860,114 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  // RINGKASAN LAPORAN
+  Widget _buildReportSummary(String userId) {
+    return StreamBuilder<List<ReportModel>>(
+      stream: ReportService.instance.streamReportsByPelapor(userId),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const SizedBox.shrink();
+        }
+
+        final reports = snapshot.data ?? [];
+
+        final menunggu = reports
+            .where((r) => r.status == ReportStatus.reported)
+            .length;
+
+        final diproses = reports
+            .where(
+              (r) =>
+                  r.status == ReportStatus.verified ||
+                  r.status == ReportStatus.assigned ||
+                  r.status == ReportStatus.inProgress,
+            )
+            .length;
+
+        final selesai = reports
+            .where((r) => r.status == ReportStatus.resolved)
+            .length;
+
+        final ditolak = reports
+            .where((r) => r.status == ReportStatus.rejected)
+            .length;
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _sectionTitle('Ringkasan Laporan'),
+            const SizedBox(height: 10),
+            _card(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Total Laporan',
+                        style: GoogleFonts.plusJakartaSans(
+                          color: _ProfileColors.textGrey,
+                          fontSize: 13,
+                        ),
+                      ),
+                      Text(
+                        '${reports.length}',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
+                          color: _ProfileColors.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 24),
+                  _summaryRow('Menunggu', menunggu, Colors.orange),
+                  _summaryRow('Diproses', diproses, Colors.blue),
+                  _summaryRow('Selesai', selesai, Colors.green),
+                  _summaryRow('Ditolak', ditolak, Colors.red),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _summaryRow(String label, int count, Color color) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Container(
+            width: 9,
+            height: 9,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 13,
+                color: _ProfileColors.textDark,
+              ),
+            ),
+          ),
+          Text(
+            '$count',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: _ProfileColors.textDark,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // PENGATURAN
   Widget _buildSettings(UserModel user) {
     return Column(
@@ -856,9 +1008,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       onChanged: (value) async {
                         final ok = await NotificationService.instance
                             .setForegroundAlertsEnabled(
-                          uid: user.uid,
-                          enabled: value,
-                        );
+                              uid: user.uid,
+                              enabled: value,
+                            );
                         if (!ok && mounted) {
                           ScaffoldMessenger.of(context).hideCurrentSnackBar();
                           _showSnackBar(
@@ -883,6 +1035,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
         ),
+        const SizedBox(height: 20),
+        _buildLogoutButton(),
       ],
     );
   }

@@ -118,7 +118,8 @@ class _KelolaLaporanScreenState extends State<KelolaLaporanScreen> {
 
     for (final report in reports) {
       final loc = _parseLocation(report.assetLokasi);
-      final matchesBuilding = effectiveBuilding == _allBuildingsLabel ||
+      final matchesBuilding =
+          effectiveBuilding == _allBuildingsLabel ||
           loc.gedung.toLowerCase() == effectiveBuilding.toLowerCase();
       if (!matchesBuilding) continue;
 
@@ -132,20 +133,16 @@ class _KelolaLaporanScreenState extends State<KelolaLaporanScreen> {
     final sorted = uniqueMap.values.toList()
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
 
-    return [
-      _allRoomsLabel,
-      if (hasNoRoom) _noRoomLabel,
-      ...sorted,
-    ];
+    return [_allRoomsLabel, if (hasNoRoom) _noRoomLabel, ...sorted];
   }
 
   static List<String> get _priorityOptions => [
-        _allPrioritiesLabel,
-        ReportPriority.tinggi.label,
-        ReportPriority.sedang.label,
-        ReportPriority.rendah.label,
-        _noPriorityLabel,
-      ];
+    _allPrioritiesLabel,
+    ReportPriority.tinggi.label,
+    ReportPriority.sedang.label,
+    ReportPriority.rendah.label,
+    _noPriorityLabel,
+  ];
 
   int _activeModalFilterCount({
     required String effectiveBuilding,
@@ -189,7 +186,8 @@ class _KelolaLaporanScreenState extends State<KelolaLaporanScreen> {
     final query = _searchController.text.trim().toLowerCase();
 
     return reports.where((report) {
-      final matchesSearch = query.isEmpty ||
+      final matchesSearch =
+          query.isEmpty ||
           report.assetNama.toLowerCase().contains(query) ||
           report.assetLokasi.toLowerCase().contains(query) ||
           report.deskripsi.toLowerCase().contains(query) ||
@@ -204,7 +202,8 @@ class _KelolaLaporanScreenState extends State<KelolaLaporanScreen> {
       };
 
       final loc = _parseLocation(report.assetLokasi);
-      final matchesBuilding = effectiveBuilding == _allBuildingsLabel ||
+      final matchesBuilding =
+          effectiveBuilding == _allBuildingsLabel ||
           loc.gedung.toLowerCase() == effectiveBuilding.toLowerCase();
 
       final matchesRoom = switch (effectiveRoom) {
@@ -270,14 +269,14 @@ class _KelolaLaporanScreenState extends State<KelolaLaporanScreen> {
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: AppColors.primaryBlue,
+        statusBarColor: const Color(0xFF173B6C),
         systemNavigationBarColor: AppColors.white,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.primaryBlue,
+        backgroundColor: const Color(0xFF173B6C),
         appBar: AppBar(
-          backgroundColor: AppColors.primaryBlue,
+          backgroundColor: const Color(0xFF173B6C),
           foregroundColor: AppColors.white,
           elevation: 0,
           centerTitle: true,
@@ -335,8 +334,8 @@ class _KelolaLaporanScreenState extends State<KelolaLaporanScreen> {
               final buildingOptions = _buildBuildingOptions(allReports);
               final effectiveBuilding =
                   buildingOptions.contains(_selectedBuilding)
-                      ? _selectedBuilding
-                      : _allBuildingsLabel;
+                  ? _selectedBuilding
+                  : _allBuildingsLabel;
 
               final roomOptions = _buildRoomOptions(
                 allReports,
@@ -560,9 +559,9 @@ class _KelolaLaporanScreenState extends State<KelolaLaporanScreen> {
         (
           label: effectiveBuilding,
           onRemove: () => setState(() {
-                _selectedBuilding = _allBuildingsLabel;
-                _selectedRoom = _allRoomsLabel;
-              }),
+            _selectedBuilding = _allBuildingsLabel;
+            _selectedRoom = _allRoomsLabel;
+          }),
         ),
       if (effectiveRoom != _allRoomsLabel)
         (
@@ -627,8 +626,9 @@ class _KelolaLaporanScreenState extends State<KelolaLaporanScreen> {
 
   Widget _buildStatusFilterChips(List<ReportModel> allReports) {
     final overdueCount = allReports.where((r) => r.isOverdue).length;
-    final unregisteredCount =
-        allReports.where((r) => !r.hasRegisteredAsset).length;
+    final unregisteredCount = allReports
+        .where((r) => !r.hasRegisteredAsset)
+        .length;
 
     final chips = <({String key, String label, bool isAlert})>[
       (
@@ -684,15 +684,15 @@ class _KelolaLaporanScreenState extends State<KelolaLaporanScreen> {
                 color: isSelected
                     ? activeColor
                     : chip.isAlert
-                        ? AppColors.statusRejectedBg
-                        : AppColors.white,
+                    ? AppColors.statusRejectedBg
+                    : AppColors.white,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: isSelected
                       ? activeColor
                       : chip.isAlert
-                          ? AppColors.statusRejectedText.withValues(alpha: 0.35)
-                          : AppColors.border,
+                      ? AppColors.statusRejectedText.withValues(alpha: 0.35)
+                      : AppColors.border,
                 ),
               ),
               child: Text(
@@ -703,8 +703,8 @@ class _KelolaLaporanScreenState extends State<KelolaLaporanScreen> {
                   color: isSelected
                       ? AppColors.white
                       : chip.isAlert
-                          ? AppColors.statusRejectedText
-                          : AppColors.textSecondary,
+                      ? AppColors.statusRejectedText
+                      : AppColors.textSecondary,
                 ),
               ),
             ),
@@ -900,8 +900,9 @@ class _ReportFilterBottomSheetState extends State<_ReportFilterBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final buildingOptions =
-        _KelolaLaporanScreenState._buildBuildingOptions(widget.allReports);
+    final buildingOptions = _KelolaLaporanScreenState._buildBuildingOptions(
+      widget.allReports,
+    );
     final effectiveBuilding = buildingOptions.contains(_building)
         ? _building
         : _KelolaLaporanScreenState._allBuildingsLabel;

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:tubes_pemob/models/technician_task_item.dart';
 import 'package:tubes_pemob/models/user_model.dart';
 import 'package:tubes_pemob/screens/shared/notification_screen.dart';
@@ -39,13 +39,14 @@ class _TeknisiMainScreenState extends State<TeknisiMainScreen> {
   @override
   void initState() {
     super.initState();
-    _userStream =
-        _uid.isEmpty ? null : AuthService.instance.streamUserData(_uid);
+    _userStream = _uid.isEmpty
+        ? null
+        : AuthService.instance.streamUserData(_uid);
     _taskStream = _uid.isEmpty
         ? null
         : ReportService.instance
-            .streamReportsByTeknisi(_uid)
-            .map((list) => list.map(TechnicianTaskItem.fromReport).toList());
+              .streamReportsByTeknisi(_uid)
+              .map((list) => list.map(TechnicianTaskItem.fromReport).toList());
   }
 
   String _resolveTechnicianName(UserModel? userData) {
@@ -59,8 +60,8 @@ class _TeknisiMainScreenState extends State<TeknisiMainScreen> {
       return firestoreName;
     }
 
-    final authDisplayName =
-        AuthService.instance.currentUser?.displayName?.trim();
+    final authDisplayName = AuthService.instance.currentUser?.displayName
+        ?.trim();
     if (authDisplayName != null && authDisplayName.isNotEmpty) {
       return authDisplayName;
     }
@@ -78,10 +79,8 @@ class _TeknisiMainScreenState extends State<TeknisiMainScreen> {
   void _onScanQrPressed() {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => const ScanQrScreen(
-          mode: ScanQrMode.asset,
-          role: UserRole.teknisi,
-        ),
+        builder: (_) =>
+            const ScanQrScreen(mode: ScanQrMode.asset, role: UserRole.teknisi),
       ),
     );
   }

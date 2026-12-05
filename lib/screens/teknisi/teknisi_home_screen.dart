@@ -216,7 +216,7 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
                     width: double.infinity,
 
                     decoration: const BoxDecoration(
-                      color: Color(0xFFE6FFFB),
+                      color: Color(0xFFF0FDFA),
                       borderRadius: BorderRadius.only(
                         topLeft: Radius.circular(32),
                         topRight: Radius.circular(32),
@@ -407,7 +407,7 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
           subtitle: 'Tugas menunggu pengerjaan',
           count: _assignedCount,
           icon: Icons.assignment_outlined,
-          gradientColors: const [Color(0xFF2868D8), Color(0xFF27C98A)],
+          gradientColors: const [Color(0xFF0F766E), Color(0xFF0D9488)],
         ),
 
         const SizedBox(height: 12),
@@ -417,7 +417,7 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
           subtitle: 'Tugas dalam proses perbaikan',
           count: _inProgressCount,
           icon: Icons.build_rounded,
-          gradientColors: const [Color(0xFF20BD79), Color(0xFF3975E5)],
+          gradientColors: const [Color(0xFF0F766E), Color(0xFF0D9488)],
         ),
 
         const SizedBox(height: 12),
@@ -427,7 +427,7 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
           subtitle: 'Tugas yang telah diselesaikan',
           count: _resolvedCount,
           icon: Icons.check_circle_outline_rounded,
-          gradientColors: const [Color(0xFF2868D8), Color(0xFF27C98A)],
+          gradientColors: const [Color(0xFF0F766E), Color(0xFF0D9488)],
         ),
       ],
     );
@@ -437,76 +437,72 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
   // ACTIVE TASK SECTION
   // ==========================================================
 
-  
-Widget _buildActiveTaskSection() {
-  final tasks = _activeTasks;
+  Widget _buildActiveTaskSection() {
+    final tasks = _activeTasks;
 
-  return Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      // SECTION HEADER
-      Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            'Tugas Aktif',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-              color: const Color(0xFF0A0D14),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // SECTION HEADER
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Tugas Aktif',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFF0A0D14),
+              ),
             ),
-          ),
 
-          // SORT INDICATOR
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 11,
-              vertical: 8,
-            ),
-            decoration: BoxDecoration(
-              color: const Color(0xFFCCFBF1),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.schedule_rounded,
-                  color: Color(0xFF0F766E),
-                  size: 16,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'Deadline Terdekat',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF115E59),
+            // SORT INDICATOR
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFCCFBF1),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.schedule_rounded,
+                    color: Color(0xFF0F766E),
+                    size: 16,
                   ),
-                ),
-              ],
+                  const SizedBox(width: 6),
+                  Text(
+                    'Deadline Terdekat',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 9,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF115E59),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
-      ),
-
-      const SizedBox(height: 16),
-
-      // TASK LIST
-      if (tasks.isEmpty)
-        const _EmptyTaskCard()
-      else
-        ...tasks.map(
-          (task) => Padding(
-            padding: const EdgeInsets.only(bottom: 13),
-            child: _ActiveTaskCard(
-              task: task,
-              onTap: () => _onTaskPressed(task),
-            ),
-          ),
+          ],
         ),
-    ],
-  );
-}
+
+        const SizedBox(height: 16),
+
+        // TASK LIST
+        if (tasks.isEmpty)
+          const _EmptyTaskCard()
+        else
+          ...tasks.map(
+            (task) => Padding(
+              padding: const EdgeInsets.only(bottom: 13),
+              child: _ActiveTaskCard(
+                task: task,
+                onTap: () => _onTaskPressed(task),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
 }
 
 // ============================================================
@@ -722,10 +718,7 @@ class _ActiveTaskCard extends StatelessWidget {
 
           borderRadius: BorderRadius.circular(19),
 
-          border: Border.all(
-              color: const Color(0xFF0F766E),
-              width: 3,
-          ),
+          border: Border.all(color: const Color(0xFF99F6E4), width: 1),
 
           boxShadow: [
             BoxShadow(

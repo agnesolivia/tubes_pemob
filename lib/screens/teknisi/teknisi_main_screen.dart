@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:tubes_pemob/constants/app_colors.dart';
 import 'package:tubes_pemob/models/technician_task_item.dart';
 import 'package:tubes_pemob/models/user_model.dart';
-import 'package:tubes_pemob/screens/shared/profile_screen.dart';
+import '../shared/profile_screen.dart';
 import 'package:tubes_pemob/screens/shared/scan_qr_screen.dart';
 import 'package:tubes_pemob/screens/teknisi/daftar_tugas_screen.dart';
 import 'package:tubes_pemob/screens/teknisi/teknisi_home_screen.dart';
@@ -93,7 +93,7 @@ class _TeknisiMainScreenState extends State<TeknisiMainScreen> {
                 tasks: widget.tasks,
                 showBackButton: false,
               ),
-              // TODO: Ganti dengan const NotificationScreen() setelah screens/shared/notification_screen.dart dibuat
+            
               const _TeknisiNotifikasiPlaceholderScreen(),
               const ProfileScreen(),
             ],

@@ -9,7 +9,7 @@ import 'package:tubes_pemob/services/auth_service.dart';
 import 'package:tubes_pemob/services/notification_service.dart';
 
 class _NotifColors {
-  static const primary = AppColors.primaryBlue;
+  static const primary = Color(0xFF2563EB);
   static const background = Color(0xFFF7F9FC);
   static const textDark = Color(0xFF1B1F2A);
   static const textGrey = Color(0xFF8A92A3);
@@ -253,9 +253,27 @@ class _NotificationScreenState extends State<NotificationScreen> {
             statusBarColor: Colors.transparent,
           ),
           child: Scaffold(
-            backgroundColor: _NotifColors.primary,
+            backgroundColor: Colors.transparent,
             body: Stack(
               children: [
+                // Background gradasi bagian bawah
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                        colors: [
+                         Color(0xFF173B6C),
+                         Color(0xFF2563EB),
+                         Color(0xFF0F766E),
+                        ],
+                        stops: [0.0, 0.5, 1.0],
+                      ),
+                    ),
+                  ),
+                ),
+
                 // 1. Gambar Gelombang Biru Atas
                 Positioned(
                   top: 0,
@@ -426,38 +444,54 @@ class _NotificationScreenState extends State<NotificationScreen> {
   }
 
   // HEADER (bersih tanpa tombol back maupun ikon done_all redundan)
+  
+  // HEADER
   Widget _buildHeader(int unreadCount) {
     final subtitle = unreadCount > 0
         ? '$unreadCount notifikasi belum dibaca'
         : 'Semua notifikasi sudah dibaca';
 
-    return SafeArea(
-      bottom: false,
-      child: SizedBox(
-        width: double.infinity,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Notifikasi',
-                style: GoogleFonts.plusJakartaSans(
-                  color: AppColors.white,
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+          colors: [
+            Color(0xFF173B6C), // Navy
+            Color(0xFF2563EB), // Royal Blue
+            Color(0xFF0F766E), // Teal
+          ],
+          stops: [0.0, 0.5, 1.0],
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          width: double.infinity,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Notifikasi',
+                  style: GoogleFonts.plusJakartaSans(
+                    color: AppColors.white,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                subtitle,
-                style: GoogleFonts.plusJakartaSans(
-                  color: AppColors.white.withValues(alpha: 0.88),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w400,
+                const SizedBox(height: 3),
+                Text(
+                  subtitle,
+                  style: GoogleFonts.plusJakartaSans(
+                    color: AppColors.white.withValues(alpha: 0.88),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w400,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

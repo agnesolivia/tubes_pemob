@@ -1,6 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -1523,9 +1521,7 @@ class DetailLaporanPage extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 48, 16, 28),
       decoration: const BoxDecoration(
         color: DetailColors.primary,
-        borderRadius: BorderRadius.vertical(
-          bottom: Radius.circular(24),
-        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
       ),
       child: Column(
         children: [
@@ -1533,10 +1529,7 @@ class DetailLaporanPage extends StatelessWidget {
             children: [
               IconButton(
                 onPressed: () => Navigator.maybePop(context),
-                icon: const Icon(
-                  Icons.arrow_back,
-                  color: Colors.white,
-                ),
+                icon: const Icon(Icons.arrow_back, color: Colors.white),
               ),
               const Expanded(
                 child: Text(
@@ -1552,13 +1545,7 @@ class DetailLaporanPage extends StatelessWidget {
               const SizedBox(width: 48),
             ],
           ),
-          Text(
-            id,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 13,
-            ),
-          ),
+          Text(id, style: const TextStyle(color: Colors.white70, fontSize: 13)),
         ],
       ),
     );
@@ -1617,63 +1604,63 @@ class DetailLaporanPage extends StatelessWidget {
   }
 
   Widget _buildPhoto() {
-  final List<String> photos = fotoPaths.isNotEmpty
-      ? fotoPaths
-      : (gambar != null && gambar!.isNotEmpty ? [gambar!] : []);
+    final List<String> photos = fotoPaths.isNotEmpty
+        ? fotoPaths
+        : (gambar != null && gambar!.isNotEmpty ? [gambar!] : []);
 
-  if (photos.isEmpty) {
+    if (photos.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            width: double.infinity,
+            height: 210,
+            color: DetailColors.placeholder,
+            child: _photoPlaceholder(),
+          ),
+        ),
+      );
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          width: double.infinity,
-          height: 210,
-          color: DetailColors.placeholder,
-          child: _photoPlaceholder(),
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            height: 210,
+            child: PageView.builder(
+              itemCount: photos.length,
+              itemBuilder: (context, index) {
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: Image.asset(
+                    photos[index],
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => _photoPlaceholder(),
+                  ),
+                );
+              },
+            ),
+          ),
+          if (photos.length > 1) ...[
+            const SizedBox(height: 8),
+            Center(
+              child: Text(
+                '${photos.length} foto laporan',
+                style: const TextStyle(
+                  color: DetailColors.textGrey,
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
-
-  return Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          height: 210,
-          child: PageView.builder(
-            itemCount: photos.length,
-            itemBuilder: (context, index) {
-              return ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: Image.asset(
-                  photos[index],
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => _photoPlaceholder(),
-                ),
-              );
-            },
-          ),
-        ),
-        if (photos.length > 1) ...[
-          const SizedBox(height: 8),
-          Center(
-            child: Text(
-              '${photos.length} foto laporan',
-              style: const TextStyle(
-                color: DetailColors.textGrey,
-                fontSize: 12,
-              ),
-            ),
-          ),
-        ],
-      ],
-    ),
-  );
-}
 
   Widget _photoPlaceholder() {
     return const Column(
@@ -1687,175 +1674,152 @@ class DetailLaporanPage extends StatelessWidget {
         SizedBox(height: 8),
         Text(
           'Foto laporan belum tersedia',
-          style: TextStyle(
-            color: DetailColors.textGrey,
-            fontSize: 12,
-          ),
+          style: TextStyle(color: DetailColors.textGrey, fontSize: 12),
         ),
       ],
     );
   }
 
   Widget _buildInformation() {
-  return _section(
-    title: 'Informasi Laporan',
-    child: Column(
-      children: [
-        _infoRow('Kategori', kategori),
-        _infoRow('Lokasi', lokasi),
-        _infoRow('Detail Lokasi', detailLokasi),
-        _infoRow('Waktu Dilaporkan', dilaporkan),
-      ],
-    ),
-  );
-}
-
-Widget _buildDescription() {
-  final deskripsiTampil = deskripsi.trim().isEmpty
-      ? 'Belum ada deskripsi laporan.'
-      : deskripsi;
-
-  return _section(
-    title: 'Deskripsi Laporan',
-    child: Text(
-      deskripsiTampil,
-      textAlign: TextAlign.justify,
-      style: const TextStyle(
-        color: DetailColors.textGrey,
-        fontSize: 13,
-        height: 1.6,
+    return _section(
+      title: 'Informasi Laporan',
+      child: Column(
+        children: [
+          _infoRow('Kategori', kategori),
+          _infoRow('Lokasi', lokasi),
+          _infoRow('Detail Lokasi', detailLokasi),
+          _infoRow('Waktu Dilaporkan', dilaporkan),
+        ],
       ),
-    ),
-  );
-}
+    );
+  }
 
-Widget _buildTimeline() {
-  final tahapLaporan = [
-    (
-      'Laporan Dikirim',
-      true,
-      false,
-      waktuDikirim,
-    ),
-    (
-      status == 'Ditolak'
-          ? 'Laporan Ditolak'
-          : 'Menunggu Verifikasi Admin',
-      status == 'Diproses' ||
-          status == 'Selesai' ||
-          status == 'Ditolak',
-      false,
-      waktuVerifikasi,
-    ),
-    (
-      'Sedang Diperbaiki',
-      status == 'Selesai',
-      status == 'Diproses',
-      waktuPerbaikan,
-    ),
-    (
-      'Selesai',
-      status == 'Selesai',
-      false,
-      waktuSelesai,
-    ),
-  ];
+  Widget _buildDescription() {
+    final deskripsiTampil = deskripsi.trim().isEmpty
+        ? 'Belum ada deskripsi laporan.'
+        : deskripsi;
 
-  return _section(
-    title: 'Riwayat Status',
-    child: Column(
-      children: List.generate(tahapLaporan.length, (index) {
-        final tahap = tahapLaporan[index];
-        final selesai = tahap.$2;
-        final berjalan = tahap.$3;
-        final waktu = tahap.$4;
-        final terakhir = index == tahapLaporan.length - 1;
+    return _section(
+      title: 'Deskripsi Laporan',
+      child: Text(
+        deskripsiTampil,
+        textAlign: TextAlign.justify,
+        style: const TextStyle(
+          color: DetailColors.textGrey,
+          fontSize: 13,
+          height: 1.6,
+        ),
+      ),
+    );
+  }
 
-        final warna = selesai
-            ? DetailColors.primary
-            : berjalan
-                ? DetailColors.tahap
-                : DetailColors.textGrey;
+  Widget _buildTimeline() {
+    final tahapLaporan = [
+      ('Laporan Dikirim', true, false, waktuDikirim),
+      (
+        status == 'Ditolak' ? 'Laporan Ditolak' : 'Menunggu Verifikasi Admin',
+        status == 'Diproses' || status == 'Selesai' || status == 'Ditolak',
+        false,
+        waktuVerifikasi,
+      ),
+      (
+        'Sedang Diperbaiki',
+        status == 'Selesai',
+        status == 'Diproses',
+        waktuPerbaikan,
+      ),
+      ('Selesai', status == 'Selesai', false, waktuSelesai),
+    ];
 
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Column(
-              children: [
-                Icon(
-                  selesai
-                      ? Icons.check_circle
-                      : berjalan
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_unchecked,
-                  color: warna,
-                  size: 21,
-                ),
-                if (!terakhir)
-                  Container(
-                    width: 2,
-                    height: 55,
-                    color: DetailColors.border,
+    return _section(
+      title: 'Riwayat Status',
+      child: Column(
+        children: List.generate(tahapLaporan.length, (index) {
+          final tahap = tahapLaporan[index];
+          final selesai = tahap.$2;
+          final berjalan = tahap.$3;
+          final waktu = tahap.$4;
+          final terakhir = index == tahapLaporan.length - 1;
+
+          final warna = selesai
+              ? DetailColors.primary
+              : berjalan
+              ? DetailColors.tahap
+              : DetailColors.textGrey;
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Column(
+                children: [
+                  Icon(
+                    selesai
+                        ? Icons.check_circle
+                        : berjalan
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                    color: warna,
+                    size: 21,
                   ),
-              ],
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 2, bottom: 20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      tahap.$1,
-                      style: TextStyle(
-                        color: berjalan || selesai
-                            ? DetailColors.textDark
-                            : DetailColors.textGrey,
-                        fontSize: 13,
-                        fontWeight: berjalan || selesai
-                            ? FontWeight.w600
-                            : FontWeight.normal,
-                      ),
-                    ),
-                    if (waktu != '-')
-                      Padding(
-                        padding: const EdgeInsets.only(top: 5),
-                        child: Text(
-                          waktu,
-                          style: const TextStyle(
-                            color: DetailColors.textGrey,
-                            fontSize: 11,
-                          ),
+                  if (!terakhir)
+                    Container(width: 2, height: 55, color: DetailColors.border),
+                ],
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 2, bottom: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tahap.$1,
+                        style: TextStyle(
+                          color: berjalan || selesai
+                              ? DetailColors.textDark
+                              : DetailColors.textGrey,
+                          fontSize: 13,
+                          fontWeight: berjalan || selesai
+                              ? FontWeight.w600
+                              : FontWeight.normal,
                         ),
                       ),
-                    if (status == 'Ditolak' && index == 1 &&
-                        catatanAdmin != '-')
-                      Padding(
-                        padding: const EdgeInsets.only(top: 6),
-                        child: Text(
-                          'Catatan admin: $catatanAdmin',
-                          style: const TextStyle(
-                            color: DetailColors.textGrey,
-                            fontSize: 11,
+                      if (waktu != '-')
+                        Padding(
+                          padding: const EdgeInsets.only(top: 5),
+                          child: Text(
+                            waktu,
+                            style: const TextStyle(
+                              color: DetailColors.textGrey,
+                              fontSize: 11,
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                      if (status == 'Ditolak' &&
+                          index == 1 &&
+                          catatanAdmin != '-')
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(
+                            'Catatan admin: $catatanAdmin',
+                            style: const TextStyle(
+                              color: DetailColors.textGrey,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
-        );
-      }),
-    ),
-  );
-}
+            ],
+          );
+        }),
+      ),
+    );
+  }
 
-  Widget _section({
-    required String title,
-    required Widget child,
-  }) {
+  Widget _section({required String title, required Widget child}) {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.fromLTRB(20, 10, 20, 8),

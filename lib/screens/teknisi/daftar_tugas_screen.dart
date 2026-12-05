@@ -27,8 +27,7 @@ class DaftarTugasScreen extends StatefulWidget {
   });
 
   @override
-  State<DaftarTugasScreen> createState() =>
-      _DaftarTugasScreenState();
+  State<DaftarTugasScreen> createState() => _DaftarTugasScreenState();
 }
 
 class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
@@ -36,8 +35,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
   // CONTROLLER
   // ==========================================================
 
-  final TextEditingController _searchController =
-      TextEditingController();
+  final TextEditingController _searchController = TextEditingController();
 
   // ==========================================================
   // FILTER STATE
@@ -100,17 +98,15 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
   // ==========================================================
 
   List<String> get _buildingOptions {
-    final buildings = _myTasks
-        .map((task) => _getBuildingName(task.assetLokasi))
-        .where((building) => building.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort();
+    final buildings =
+        _myTasks
+            .map((task) => _getBuildingName(task.assetLokasi))
+            .where((building) => building.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort();
 
-    return [
-      'Semua Gedung',
-      ...buildings,
-    ];
+    return ['Semua Gedung', ...buildings];
   }
 
   // ==========================================================
@@ -130,17 +126,14 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
 
       // FILTER STATUS
       final matchesStatus =
-          _selectedStatuses.isEmpty ||
-          _selectedStatuses.contains(task.status);
+          _selectedStatuses.isEmpty || _selectedStatuses.contains(task.status);
 
       // FILTER GEDUNG
       final matchesBuilding =
           _selectedBuilding == 'Semua Gedung' ||
           _getBuildingName(task.assetLokasi) == _selectedBuilding;
 
-      return matchesSearch &&
-          matchesStatus &&
-          matchesBuilding;
+      return matchesSearch && matchesStatus && matchesBuilding;
     }).toList();
 
     // SORTING SLA
@@ -165,8 +158,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
   // ==========================================================
 
   bool get _hasActiveFilter {
-    return _selectedStatuses.isNotEmpty ||
-        _selectedBuilding != 'Semua Gedung';
+    return _selectedStatuses.isNotEmpty || _selectedBuilding != 'Semua Gedung';
   }
 
   // ==========================================================
@@ -193,11 +185,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
 
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => DetailLaporanScreen(
-          task: task,
-        ),
-      ),
+      MaterialPageRoute(builder: (context) => DetailLaporanScreen(task: task)),
     );
   }
 
@@ -214,11 +202,11 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.primaryBlue,
+        backgroundColor: const Color(0xFF0F766E),
 
         // APP BAR
         appBar: AppBar(
-          backgroundColor: AppColors.primaryBlue,
+          backgroundColor: const Color(0xFF0F766E),
           foregroundColor: AppColors.white,
           elevation: 0,
           centerTitle: true,
@@ -249,21 +237,14 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
             width: double.infinity,
             decoration: const BoxDecoration(
               color: AppColors.background,
-              borderRadius: BorderRadius.vertical(
-                top: Radius.circular(30),
-              ),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
             ),
 
             child: Column(
               children: [
                 // SEARCH
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    20,
-                    18,
-                    20,
-                    0,
-                  ),
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
                   child: _buildSearchField(),
                 ),
 
@@ -271,9 +252,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
 
                 // FILTER BUTTONS
                 Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: _buildFilterButtons(),
                 ),
 
@@ -282,9 +261,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
                 // ACTIVE FILTER CHIPS
                 if (_hasActiveFilter)
                   Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: _buildActiveFilterChips(),
                   ),
 
@@ -292,18 +269,14 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
 
                 // TASK COUNT AND SORTING
                 Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: _buildTaskHeader(),
                 ),
 
                 const SizedBox(height: 13),
 
                 // TASK LIST
-                Expanded(
-                  child: _buildTaskList(),
-                ),
+                Expanded(child: _buildTaskList()),
               ],
             ),
           ),
@@ -349,10 +322,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
                   _searchController.clear();
                   setState(() {});
                 },
-                icon: const Icon(
-                  Icons.close_rounded,
-                  size: 18,
-                ),
+                icon: const Icon(Icons.close_rounded, size: 18),
               )
             : null,
 
@@ -371,15 +341,13 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
 
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(
-            color: AppColors.border,
-          ),
+          borderSide: const BorderSide(color: AppColors.border),
         ),
 
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(
-            color: AppColors.primaryBlue,
+            color: Color(0xFF0F766E),
             width: 1.3,
           ),
         ),
@@ -435,18 +403,16 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
         runSpacing: 8,
         children: [
           // STATUS CHIPS
-          ..._selectedStatuses.map(
-            (status) {
-              return _ActiveFilterChip(
-                label: 'Status: ${status.label}',
-                onDeleted: () {
-                  setState(() {
-                    _selectedStatuses.remove(status);
-                  });
-                },
-              );
-            },
-          ),
+          ..._selectedStatuses.map((status) {
+            return _ActiveFilterChip(
+              label: 'Status: ${status.label}',
+              onDeleted: () {
+                setState(() {
+                  _selectedStatuses.remove(status);
+                });
+              },
+            );
+          }),
 
           // BUILDING CHIP
           if (_selectedBuilding != 'Semua Gedung')
@@ -469,9 +435,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
                 });
               },
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 7,
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 7),
                 child: Text(
                   'Reset',
                   style: GoogleFonts.plusJakartaSans(
@@ -524,9 +488,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
               value: true,
               child: Text(
                 'SLA Terdekat',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 11,
-                ),
+                style: GoogleFonts.plusJakartaSans(fontSize: 11),
               ),
             ),
 
@@ -534,9 +496,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
               value: false,
               child: Text(
                 'SLA Terjauh',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 11,
-                ),
+                style: GoogleFonts.plusJakartaSans(fontSize: 11),
               ),
             ),
           ],
@@ -578,12 +538,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
     return ListView.separated(
       physics: const BouncingScrollPhysics(),
 
-      padding: EdgeInsets.fromLTRB(
-        20,
-        0,
-        20,
-        widget.showBackButton ? 25 : 115,
-      ),
+      padding: EdgeInsets.fromLTRB(20, 0, 20, widget.showBackButton ? 25 : 115),
 
       itemCount: tasks.length,
 
@@ -594,10 +549,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
       itemBuilder: (context, index) {
         final task = tasks[index];
 
-        return _TaskCard(
-          task: task,
-          onTap: () => _onTaskPressed(task),
-        );
+        return _TaskCard(task: task, onTap: () => _onTaskPressed(task));
       },
     );
   }
@@ -632,9 +584,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
             const SizedBox(height: 16),
 
             Text(
-              isSearching
-                  ? 'Tugas Tidak Ditemukan'
-                  : 'Belum Ada Tugas',
+              isSearching ? 'Tugas Tidak Ditemukan' : 'Belum Ada Tugas',
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 15,
@@ -682,9 +632,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
   // ==========================================================
 
   void _showFilterSheet() {
-    Set<ReportStatus> temporaryStatuses = {
-      ..._selectedStatuses,
-    };
+    Set<ReportStatus> temporaryStatuses = {..._selectedStatuses};
 
     String temporaryBuilding = _selectedBuilding;
 
@@ -704,22 +652,14 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
 
             return Container(
               constraints: BoxConstraints(
-                maxHeight:
-                    MediaQuery.of(context).size.height * 0.80,
+                maxHeight: MediaQuery.of(context).size.height * 0.80,
               ),
 
-              padding: const EdgeInsets.fromLTRB(
-                20,
-                12,
-                20,
-                20,
-              ),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
 
               decoration: const BoxDecoration(
                 color: AppColors.white,
-                borderRadius: BorderRadius.vertical(
-                  top: Radius.circular(27),
-                ),
+                borderRadius: BorderRadius.vertical(top: Radius.circular(27)),
               ),
 
               child: Column(
@@ -757,8 +697,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
                   Expanded(
                     child: SingleChildScrollView(
                       child: Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           // STATUS FILTER
                           Text(
@@ -775,68 +714,63 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
                           Container(
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(
-                                color: AppColors.border,
-                              ),
+                              border: Border.all(color: AppColors.border),
                             ),
 
                             child: Column(
                               children: [
-                                ..._statusOptions.asMap().entries.map(
-                                  (entry) {
-                                    final index = entry.key;
-                                    final status = entry.value;
+                                ..._statusOptions.asMap().entries.map((entry) {
+                                  final index = entry.key;
+                                  final status = entry.value;
 
-                                    final isSelected =
-                                        temporaryStatuses.contains(status);
+                                  final isSelected = temporaryStatuses.contains(
+                                    status,
+                                  );
 
-                                    return Column(
-                                      children: [
-                                        CheckboxListTile(
-                                          value: isSelected,
+                                  return Column(
+                                    children: [
+                                      CheckboxListTile(
+                                        value: isSelected,
 
-                                          onChanged: (value) {
-                                            setModalState(() {
-                                              if (value == true) {
-                                                temporaryStatuses.add(status);
-                                              } else {
-                                                temporaryStatuses.remove(status);
-                                              }
-                                            });
-                                          },
+                                        onChanged: (value) {
+                                          setModalState(() {
+                                            if (value == true) {
+                                              temporaryStatuses.add(status);
+                                            } else {
+                                              temporaryStatuses.remove(status);
+                                            }
+                                          });
+                                        },
 
-                                          activeColor: AppColors.primaryBlue,
-                                          controlAffinity:
-                                              ListTileControlAffinity.leading,
+                                        activeColor: const Color(0xFF0F766E),
+                                        controlAffinity:
+                                            ListTileControlAffinity.leading,
 
-                                          dense: true,
+                                        dense: true,
 
-                                          contentPadding:
-                                              const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                          ),
-
-                                          title: Text(
-                                            status.label,
-                                            style:
-                                                GoogleFonts.plusJakartaSans(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w600,
-                                              color: AppColors.textPrimary,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                              horizontal: 10,
                                             ),
+
+                                        title: Text(
+                                          status.label,
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w600,
+                                            color: AppColors.textPrimary,
                                           ),
                                         ),
+                                      ),
 
-                                        if (index !=
-                                            _statusOptions.length - 1)
-                                          const Divider(
-                                            height: 1,
-                                            color: AppColors.border,
-                                          ),
-                                      ],
-                                    );
-                                  },
-                                ),
+                                      if (index != _statusOptions.length - 1)
+                                        const Divider(
+                                          height: 1,
+                                          color: AppColors.border,
+                                        ),
+                                    ],
+                                  );
+                                }),
                               ],
                             ),
                           ),
@@ -870,8 +804,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
                               filled: true,
                               fillColor: AppColors.white,
 
-                              contentPadding:
-                                  const EdgeInsets.symmetric(
+                              contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 13,
                                 vertical: 13,
                               ),
@@ -893,7 +826,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(14),
                                 borderSide: const BorderSide(
-                                  color: AppColors.primaryBlue,
+                                  color: Color(0xFF0F766E),
                                 ),
                               ),
                             ),
@@ -944,9 +877,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
                             side: const BorderSide(
                               color: AppColors.primaryBlue,
                             ),
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 14,
-                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(13),
                             ),
@@ -968,9 +899,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
                         child: ElevatedButton(
                           onPressed: () {
                             setState(() {
-                              _selectedStatuses = {
-                                ...temporaryStatuses,
-                              };
+                              _selectedStatuses = {...temporaryStatuses};
 
                               _selectedBuilding = temporaryBuilding;
                             });
@@ -982,9 +911,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
                             backgroundColor: AppColors.primaryBlue,
                             foregroundColor: AppColors.white,
                             elevation: 0,
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 14,
-                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(13),
                             ),
@@ -1035,21 +962,14 @@ class _FilterButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
 
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 12,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
 
         decoration: BoxDecoration(
-          color: isActive
-              ? const Color(0xFFEAF2FF)
-              : AppColors.white,
+          color: isActive ? const Color(0xFFCCFBF1) : AppColors.white,
           borderRadius: BorderRadius.circular(14),
-
+            
           border: Border.all(
-            color: isActive
-                ? AppColors.primaryBlue
-                : AppColors.border,
+            color: isActive ? const Color(0xFF0F766E) : AppColors.border,
           ),
         ),
 
@@ -1059,9 +979,7 @@ class _FilterButton extends StatelessWidget {
             Icon(
               icon,
               size: 17,
-              color: isActive
-                  ? AppColors.primaryBlue
-                  : AppColors.textPrimary,
+              color: isActive ? const Color(0xFF0F766E) : AppColors.textPrimary
             ),
 
             const SizedBox(width: 7),
@@ -1087,9 +1005,7 @@ class _FilterButton extends StatelessWidget {
             Icon(
               Icons.keyboard_arrow_down_rounded,
               size: 18,
-              color: isActive
-                  ? AppColors.primaryBlue
-                  : AppColors.textPrimary,
+              color: isActive ? AppColors.primaryBlue : AppColors.textPrimary,
             ),
           ],
         ),
@@ -1106,18 +1022,12 @@ class _ActiveFilterChip extends StatelessWidget {
   final String label;
   final VoidCallback onDeleted;
 
-  const _ActiveFilterChip({
-    required this.label,
-    required this.onDeleted,
-  });
+  const _ActiveFilterChip({required this.label, required this.onDeleted});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 10,
-        vertical: 7,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
 
       decoration: BoxDecoration(
         color: const Color(0xFFE3EEFF),
@@ -1161,10 +1071,7 @@ class _TaskCard extends StatelessWidget {
   final TechnicianTaskItem task;
   final VoidCallback onTap;
 
-  const _TaskCard({
-    required this.task,
-    required this.onTap,
-  });
+  const _TaskCard({required this.task, required this.onTap});
 
   // ==========================================================
   // PRIORITY COLOR
@@ -1308,20 +1215,11 @@ class _TaskCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(17),
 
           border: Border(
-            top: const BorderSide(
-              color: Color(0xFFE5EAF2),
-              width: 1,
-            ),
+            top: const BorderSide(color: Color(0xFFE5EAF2), width: 1),
 
-            right: const BorderSide(
-              color: Color(0xFFE5EAF2),
-              width: 1,
-            ),
+            right: const BorderSide(color: Color(0xFFE5EAF2), width: 1),
 
-            bottom: const BorderSide(
-              color: Color(0xFFE5EAF2),
-              width: 1,
-            ),
+            bottom: const BorderSide(color: Color(0xFFE5EAF2), width: 1),
 
             left: BorderSide(
               color: task.isOverdue
@@ -1333,9 +1231,7 @@ class _TaskCard extends StatelessWidget {
 
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(
-                alpha: 0.035,
-              ),
+              color: const Color(0xFF0F172A).withValues(alpha: 0.035),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -1494,11 +1390,7 @@ class _TaskCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        _priorityIcon,
-                        size: 15,
-                        color: _priorityColor,
-                      ),
+                      Icon(_priorityIcon, size: 15, color: _priorityColor),
 
                       const SizedBox(width: 3),
 

@@ -11,11 +11,12 @@ import 'package:tubes_pemob/models/technician_task_item.dart';
 // CALLBACK PENYIMPANAN HASIL PERBAIKAN
 // ============================================================
 
-typedef CompletionSubmitCallback = Future<void> Function(
-  TechnicianTaskItem task,
-  XFile fotoSesudah,
-  String catatanTeknisi,
-);
+typedef CompletionSubmitCallback =
+    Future<void> Function(
+      TechnicianTaskItem task,
+      XFile fotoSesudah,
+      String catatanTeknisi,
+    );
 
 // ============================================================
 // FORM PENYELESAIAN SCREEN
@@ -26,24 +27,16 @@ class FormPenyelesaianScreen extends StatefulWidget {
 
   final CompletionSubmitCallback? onSubmit;
 
-  const FormPenyelesaianScreen({
-    super.key,
-    required this.task,
-    this.onSubmit,
-  });
+  const FormPenyelesaianScreen({super.key, required this.task, this.onSubmit});
 
   @override
-  State<FormPenyelesaianScreen> createState() =>
-      _FormPenyelesaianScreenState();
+  State<FormPenyelesaianScreen> createState() => _FormPenyelesaianScreenState();
 }
 
-class _FormPenyelesaianScreenState
-    extends State<FormPenyelesaianScreen> {
-  final GlobalKey<FormState> _formKey =
-      GlobalKey<FormState>();
+class _FormPenyelesaianScreenState extends State<FormPenyelesaianScreen> {
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
-  final TextEditingController _notesController =
-      TextEditingController();
+  final TextEditingController _notesController = TextEditingController();
 
   final ImagePicker _imagePicker = ImagePicker();
 
@@ -114,9 +107,7 @@ class _FormPenyelesaianScreenState
 
           decoration: const BoxDecoration(
             color: AppColors.white,
-            borderRadius: BorderRadius.vertical(
-              top: Radius.circular(24),
-            ),
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
 
           child: Column(
@@ -200,10 +191,7 @@ class _FormPenyelesaianScreenState
         _photoError = true;
       });
 
-      _showMessage(
-        'Foto hasil perbaikan wajib diunggah.',
-        isError: true,
-      );
+      _showMessage('Foto hasil perbaikan wajib diunggah.', isError: true);
 
       return;
     }
@@ -232,10 +220,7 @@ class _FormPenyelesaianScreenState
     } catch (error) {
       if (!mounted) return;
 
-      _showMessage(
-        'Gagal menyimpan hasil perbaikan.',
-        isError: true,
-      );
+      _showMessage('Gagal menyimpan hasil perbaikan.', isError: true);
     } finally {
       if (mounted) {
         setState(() {
@@ -249,19 +234,14 @@ class _FormPenyelesaianScreenState
   // SNACKBAR
   // ==========================================================
 
-  void _showMessage(
-    String message, {
-    bool isError = false,
-  }) {
+  void _showMessage(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(
             message,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 11,
-            ),
+            style: GoogleFonts.plusJakartaSans(fontSize: 11),
           ),
           backgroundColor: isError
               ? AppColors.statusRejectedText
@@ -279,7 +259,7 @@ class _FormPenyelesaianScreenState
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: AppColors.primaryBlue,
+        statusBarColor: const Color(0xFF173B6C),
         systemNavigationBarColor: AppColors.white,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
@@ -288,7 +268,7 @@ class _FormPenyelesaianScreenState
         backgroundColor: AppColors.background,
 
         appBar: AppBar(
-          backgroundColor: AppColors.primaryBlue,
+          backgroundColor: const Color(0xFF173B6C),
           foregroundColor: AppColors.white,
           elevation: 0,
           centerTitle: true,
@@ -314,12 +294,7 @@ class _FormPenyelesaianScreenState
           child: SingleChildScrollView(
             physics: const BouncingScrollPhysics(),
 
-            padding: const EdgeInsets.fromLTRB(
-              18,
-              16,
-              18,
-              25,
-            ),
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 25),
 
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -388,11 +363,7 @@ class _FormPenyelesaianScreenState
 
             alignment: Alignment.center,
 
-            child: Icon(
-              task.assetIcon,
-              size: 37,
-              color: AppColors.primaryBlue,
-            ),
+            child: Icon(task.assetIcon, size: 37, color: AppColors.primaryBlue),
           ),
 
           const SizedBox(width: 12),
@@ -433,9 +404,7 @@ class _FormPenyelesaianScreenState
             ),
           ),
 
-          _PriorityBadge(
-            priority: task.priority,
-          ),
+          _PriorityBadge(priority: task.priority),
         ],
       ),
     );
@@ -568,10 +537,7 @@ class _FormPenyelesaianScreenState
 
                 TextButton.icon(
                   onPressed: _showPhotoSource,
-                  icon: const Icon(
-                    Icons.edit_outlined,
-                    size: 15,
-                  ),
+                  icon: const Icon(Icons.edit_outlined, size: 15),
                   label: Text(
                     'Ganti',
                     style: GoogleFonts.plusJakartaSans(
@@ -682,8 +648,7 @@ class _FormPenyelesaianScreenState
             ),
 
             decoration: InputDecoration(
-              hintText:
-                  'Tuliskan tindakan perbaikan yang dilakukan...',
+              hintText: 'Tuliskan tindakan perbaikan yang dilakukan...',
 
               hintStyle: GoogleFonts.plusJakartaSans(
                 fontSize: 11,
@@ -702,16 +667,12 @@ class _FormPenyelesaianScreenState
 
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(13),
-                borderSide: const BorderSide(
-                  color: AppColors.border,
-                ),
+                borderSide: const BorderSide(color: AppColors.border),
               ),
 
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(13),
-                borderSide: const BorderSide(
-                  color: AppColors.border,
-                ),
+                borderSide: const BorderSide(color: AppColors.border),
               ),
 
               focusedBorder: OutlineInputBorder(
@@ -803,20 +764,11 @@ class _FormPenyelesaianScreenState
 
   Widget _buildBottomActions() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(
-        15,
-        12,
-        15,
-        12,
-      ),
+      padding: const EdgeInsets.fromLTRB(15, 12, 15, 12),
 
       decoration: const BoxDecoration(
         color: AppColors.white,
-        border: Border(
-          top: BorderSide(
-            color: AppColors.border,
-          ),
-        ),
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
 
       child: SafeArea(
@@ -826,20 +778,14 @@ class _FormPenyelesaianScreenState
             // BATAL
             Expanded(
               child: OutlinedButton(
-                onPressed: _isSubmitting
-                    ? null
-                    : () => Navigator.pop(context),
+                onPressed: _isSubmitting ? null : () => Navigator.pop(context),
 
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.primaryBlue,
 
-                  side: const BorderSide(
-                    color: AppColors.primaryBlue,
-                  ),
+                  side: const BorderSide(color: AppColors.primaryBlue),
 
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 14,
-                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
 
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(13),
@@ -862,9 +808,7 @@ class _FormPenyelesaianScreenState
             Expanded(
               flex: 2,
               child: ElevatedButton.icon(
-                onPressed: _isSubmitting
-                    ? null
-                    : _submitCompletion,
+                onPressed: _isSubmitting ? null : _submitCompletion,
 
                 icon: _isSubmitting
                     ? const SizedBox(
@@ -875,15 +819,10 @@ class _FormPenyelesaianScreenState
                           strokeWidth: 2,
                         ),
                       )
-                    : const Icon(
-                        Icons.check_rounded,
-                        size: 20,
-                      ),
+                    : const Icon(Icons.check_rounded, size: 20),
 
                 label: Text(
-                  _isSubmitting
-                      ? 'Menyimpan...'
-                      : 'Simpan & Selesaikan',
+                  _isSubmitting ? 'Menyimpan...' : 'Simpan & Selesaikan',
 
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 11,
@@ -896,9 +835,7 @@ class _FormPenyelesaianScreenState
                   foregroundColor: AppColors.white,
                   elevation: 0,
 
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 14,
-                  ),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
 
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(13),
@@ -920,9 +857,7 @@ class _FormPenyelesaianScreenState
     return BoxDecoration(
       color: AppColors.white,
       borderRadius: BorderRadius.circular(17),
-      border: Border.all(
-        color: AppColors.border,
-      ),
+      border: Border.all(color: AppColors.border),
       boxShadow: [
         BoxShadow(
           color: const Color(0xFF0F172A).withValues(alpha: 0.03),
@@ -954,16 +889,11 @@ class _PhotoSourceItem extends StatelessWidget {
     return ListTile(
       onTap: onTap,
 
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(13),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
 
       tileColor: AppColors.background,
 
-      leading: Icon(
-        icon,
-        color: AppColors.primaryBlue,
-      ),
+      leading: Icon(icon, color: AppColors.primaryBlue),
 
       title: Text(
         label,
@@ -989,9 +919,7 @@ class _PhotoSourceItem extends StatelessWidget {
 class _PriorityBadge extends StatelessWidget {
   final ReportPriority priority;
 
-  const _PriorityBadge({
-    required this.priority,
-  });
+  const _PriorityBadge({required this.priority});
 
   @override
   Widget build(BuildContext context) {
@@ -1020,10 +948,7 @@ class _PriorityBadge extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: 9,
-        vertical: 7,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 7),
 
       decoration: BoxDecoration(
         color: background,
@@ -1033,11 +958,7 @@ class _PriorityBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 15,
-            color: color,
-          ),
+          Icon(icon, size: 15, color: color),
 
           const SizedBox(width: 4),
 

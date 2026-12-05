@@ -27,8 +27,9 @@ class _LoginScreenState extends State<LoginScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor:
-            isError ? AppColors.statusRejectedText : AppColors.primaryBlue,
+        backgroundColor: isError
+            ? AppColors.statusRejectedText
+            : AppColors.primaryBlue,
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -79,10 +80,6 @@ class _LoginScreenState extends State<LoginScreen> {
     return null;
   }
 
-  bool get _isFormValid =>
-      _validateEmail(_emailController.text) == null &&
-      _validatePassword(_passwordController.text) == null;
-
   @override
   void dispose() {
     _emailController.dispose();
@@ -118,7 +115,10 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     try {
       await AuthService.instance.sendPasswordResetEmail(email);
-      _showMessage('Tautan reset kata sandi dikirim ke $email.', isError: false);
+      _showMessage(
+        'Tautan reset kata sandi dikirim ke $email.',
+        isError: false,
+      );
     } catch (e) {
       _showMessage(_mapEmailAuthError(e));
     }
@@ -250,7 +250,8 @@ class _LoginScreenState extends State<LoginScreen> {
                               // Input Field Email
                               TextFormField(
                                 controller: _emailController,
-                                autovalidateMode: AutovalidateMode.onUserInteraction,
+                                autovalidateMode:
+                                    AutovalidateMode.onUserInteraction,
                                 keyboardType: TextInputType.emailAddress,
                                 style: GoogleFonts.plusJakartaSans(
                                   fontSize: 14,
@@ -285,29 +286,29 @@ class _LoginScreenState extends State<LoginScreen> {
                                       width: 1.4,
                                     ),
                                   ),
-                                errorBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(30),
-                                  borderSide: const BorderSide(
-                                    color: AppColors.statusRejectedText,
-                                    width: 1.2,
+                                  errorBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(30),
+                                    borderSide: const BorderSide(
+                                      color: AppColors.statusRejectedText,
+                                      width: 1.2,
+                                    ),
+                                  ),
+                                  focusedErrorBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(30),
+                                    borderSide: const BorderSide(
+                                      color: AppColors.statusRejectedText,
+                                      width: 1.4,
+                                    ),
                                   ),
                                 ),
-                                focusedErrorBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(30),
-                                  borderSide: const BorderSide(
-                                    color: AppColors.statusRejectedText,
-                                    width: 1.4,
-                                  ),                                
-                                ),
                               ),
-                            ),
 
                               const SizedBox(height: 18),
 
                               // Label Kata Sandi
                               Text(
                                 'Kata Sandi',
-                                  style: GoogleFonts.plusJakartaSans(
+                                style: GoogleFonts.plusJakartaSans(
                                   fontSize: 13.5,
                                   fontWeight: FontWeight.w600,
                                   color: const Color(0xFF0A0D14),
@@ -319,7 +320,8 @@ class _LoginScreenState extends State<LoginScreen> {
                               // Input Field Kata Sandi
                               TextFormField(
                                 controller: _passwordController,
-                                autovalidateMode: AutovalidateMode.onUserInteraction,
+                                autovalidateMode:
+                                    AutovalidateMode.onUserInteraction,
                                 obscureText: _obscurePassword,
                                 style: GoogleFonts.plusJakartaSans(
                                   fontSize: 14,
@@ -372,21 +374,21 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   ),
                                   errorBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(30),
-                                  borderSide: const BorderSide(
-                                    color: AppColors.statusRejectedText,
-                                    width: 1.2,
+                                    borderRadius: BorderRadius.circular(30),
+                                    borderSide: const BorderSide(
+                                      color: AppColors.statusRejectedText,
+                                      width: 1.2,
+                                    ),
                                   ),
-                                ),
-                                focusedErrorBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(30),
-                                  borderSide: const BorderSide(
-                                    color: AppColors.statusRejectedText,
-                                    width: 1.4,
+                                  focusedErrorBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(30),
+                                    borderSide: const BorderSide(
+                                      color: AppColors.statusRejectedText,
+                                      width: 1.4,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
 
                               const SizedBox(height: 10),
 
@@ -394,7 +396,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               Align(
                                 alignment: Alignment.centerRight,
                                 child: GestureDetector(
-                                  onTap: _isAnyLoading ? null : _onForgotPasswordPressed,
+                                  onTap: _isAnyLoading
+                                      ? null
+                                      : _onForgotPasswordPressed,
                                   child: Text(
                                     'Lupa Kata Sandi?',
                                     style: GoogleFonts.plusJakartaSans(
@@ -416,14 +420,18 @@ class _LoginScreenState extends State<LoginScreen> {
                                   borderRadius: BorderRadius.circular(30),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: AppColors.primaryBlue.withValues(alpha: 0.25),
+                                      color: AppColors.primaryBlue.withValues(
+                                        alpha: 0.25,
+                                      ),
                                       blurRadius: 14,
                                       offset: const Offset(0, 6),
                                     ),
                                   ],
                                 ),
                                 child: ElevatedButton(
-                                  onPressed: _isAnyLoading ? null : _onLoginPressed,
+                                  onPressed: _isAnyLoading
+                                      ? null
+                                      : _onLoginPressed,
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppColors.primaryBlue,
                                     foregroundColor: AppColors.white,
@@ -433,21 +441,21 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   ),
                                   child: _isEmailLoading
-                                    ? const SizedBox(
-                                        width: 22,
-                                        height: 22,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.5,
-                                          color: AppColors.white,
+                                      ? const SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.5,
+                                            color: AppColors.white,
+                                          ),
+                                        )
+                                      : Text(
+                                          'Masuk',
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 15,
+                                            fontWeight: FontWeight.w700,
+                                          ),
                                         ),
-                                      )
-                                    : Text(
-                                        'Masuk',
-                                        style: GoogleFonts.plusJakartaSans(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
                                 ),
                               ),
 
@@ -463,7 +471,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                     ),
                                   ),
                                   Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                    ),
                                     child: Text(
                                       'atau',
                                       style: GoogleFonts.plusJakartaSans(
@@ -483,59 +493,61 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
 
                               const SizedBox(height: 22),
-                            // Tombol "Lanjutkan dengan Google"
+                              // Tombol "Lanjutkan dengan Google"
                               SizedBox(
-                              width: double.infinity,
-                              height: 52,
-                              child: OutlinedButton(
-                                onPressed: _isGoogleLoading
-                                    ? null
-                                    : _onGoogleLoginPressed,
-                                style: OutlinedButton.styleFrom(
-                                  backgroundColor: AppColors.white,
-                                  foregroundColor: const Color(0xFF0A0D14),
-                                  side: const BorderSide(
-                                    color: Color(0xFF1E293B),
-                                    width: 1.1,
+                                width: double.infinity,
+                                height: 52,
+                                child: OutlinedButton(
+                                  onPressed: _isGoogleLoading
+                                      ? null
+                                      : _onGoogleLoginPressed,
+                                  style: OutlinedButton.styleFrom(
+                                    backgroundColor: AppColors.white,
+                                    foregroundColor: const Color(0xFF0A0D14),
+                                    side: const BorderSide(
+                                      color: Color(0xFF1E293B),
+                                      width: 1.1,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(30),
+                                    ),
                                   ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(30),
-                                  ),
-                                ),
-                                child: _isGoogleLoading
-                                    ? const SizedBox(
-                                        width: 22,
-                                        height: 22,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2.5,
-                                          color: AppColors.primaryBlue,
-                                        ),
-                                      )
-                                    : Row(
-                                        mainAxisAlignment:
-                                            MainAxisAlignment.center,
-                                        children: [
-                                          Image.asset(
-                                            'assets/images/google_logo.png',
-                                            width: 20,
-                                            height: 20,
-                                            fit: BoxFit.contain,
+                                  child: _isGoogleLoading
+                                      ? const SizedBox(
+                                          width: 22,
+                                          height: 22,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2.5,
+                                            color: AppColors.primaryBlue,
                                           ),
-                                          const SizedBox(width: 12),
-                                          Text(
-                                            'Lanjutkan dengan Google',
-                                            style: GoogleFonts.plusJakartaSans(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w700,
-                                              color: const Color(0xFF0A0D14),
+                                        )
+                                      : Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Image.asset(
+                                              'assets/images/google_logo.png',
+                                              width: 20,
+                                              height: 20,
+                                              fit: BoxFit.contain,
                                             ),
-                                          ),
-                                        ],
-                                      ),
+                                            const SizedBox(width: 12),
+                                            Text(
+                                              'Lanjutkan dengan Google',
+                                              style:
+                                                  GoogleFonts.plusJakartaSans(
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: const Color(
+                                                      0xFF0A0D14,
+                                                    ),
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                ),
                               ),
-                            ),
-                          
-                            
+
                               const SizedBox(height: 26),
 
                               // Teks Bawah "Belum punya akun? Daftar"
@@ -550,23 +562,24 @@ class _LoginScreenState extends State<LoginScreen> {
                                       color: AppColors.textSecondary,
                                     ),
                                   ),
-                                GestureDetector(
-                                  onTap: () {
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder: (context) => const RegisterScreen(),
+                                  GestureDetector(
+                                    onTap: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              const RegisterScreen(),
+                                        ),
+                                      );
+                                    },
+                                    child: Text(
+                                      'Daftar',
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.primaryBlue,
                                       ),
-                                    );
-                                  },
-                                  child: Text(
-                                    'Daftar',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.primaryBlue,
                                     ),
                                   ),
-                                ),
                                 ],
                               ),
                             ],
@@ -584,4 +597,3 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
-

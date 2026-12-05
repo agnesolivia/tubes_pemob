@@ -54,7 +54,7 @@ class TeknisiReportActions extends StatelessWidget {
           if (onStartWork != null) {
             onStartWork!();
           } else {
-            // TODO: Sambungkan ke ReportService.instance.startWork(...)
+            
             _showPreviewSnackBar(
               context,
               'UI Preview: Status tugas berubah menjadi Sedang Dikerjakan.',
@@ -85,7 +85,7 @@ class TeknisiReportActions extends StatelessWidget {
           if (onCompleteWork != null) {
             onCompleteWork!();
           } else {
-            // TODO: Navigasi ke FormPenyelesaianScreen
+            
             _showPreviewSnackBar(
               context,
               'UI Preview: Membuka Form Penyelesaian Tugas.',

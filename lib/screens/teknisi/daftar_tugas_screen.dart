@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:tubes_pemob/constants/app_colors.dart';
 import 'package:tubes_pemob/models/report_model.dart';
 import 'package:tubes_pemob/models/technician_task_item.dart';
+import 'package:tubes_pemob/models/user_model.dart';
 import 'package:tubes_pemob/screens/shared/detail_laporan_screen.dart';
 
 // ============================================================
@@ -185,7 +186,10 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
 
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => DetailLaporanScreen(task: task)),
+      MaterialPageRoute(
+        builder: (context) =>
+            DetailLaporanScreen(task: task, userRole: UserRole.teknisi),
+      ),
     );
   }
 
@@ -346,10 +350,7 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
 
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(
-            color: Color(0xFF0F766E),
-            width: 1.3,
-          ),
+          borderSide: const BorderSide(color: Color(0xFF0F766E), width: 1.3),
         ),
       ),
     );
@@ -967,7 +968,7 @@ class _FilterButton extends StatelessWidget {
         decoration: BoxDecoration(
           color: isActive ? const Color(0xFFCCFBF1) : AppColors.white,
           borderRadius: BorderRadius.circular(14),
-            
+
           border: Border.all(
             color: isActive ? const Color(0xFF0F766E) : AppColors.border,
           ),
@@ -979,7 +980,7 @@ class _FilterButton extends StatelessWidget {
             Icon(
               icon,
               size: 17,
-              color: isActive ? const Color(0xFF0F766E) : AppColors.textPrimary
+              color: isActive ? const Color(0xFF0F766E) : AppColors.textPrimary,
             ),
 
             const SizedBox(width: 7),

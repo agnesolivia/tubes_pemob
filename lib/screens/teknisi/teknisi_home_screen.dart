@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:tubes_pemob/constants/app_colors.dart';
 import 'package:tubes_pemob/models/report_model.dart';
 import 'package:tubes_pemob/models/technician_task_item.dart';
+import 'package:tubes_pemob/models/user_model.dart';
 import 'package:tubes_pemob/screens/teknisi/daftar_tugas_screen.dart';
 import 'package:tubes_pemob/screens/shared/detail_laporan_screen.dart';
 
@@ -139,7 +140,10 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
 
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (context) => DetailLaporanScreen(task: task)),
+      MaterialPageRoute(
+        builder: (context) =>
+            DetailLaporanScreen(task: task, userRole: UserRole.teknisi),
+      ),
     );
   }
 

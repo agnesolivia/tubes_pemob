@@ -45,4 +45,23 @@ class TechnicianTaskItem {
     this.fotoSebelumBytes,
     this.assetIcon = Icons.build_outlined,
   });
+
+  /// Mengubah ReportModel (dari Firestore) menjadi item ringan untuk layar Teknisi.
+  factory TechnicianTaskItem.fromReport(ReportModel r) {
+    return TechnicianTaskItem(
+      id: r.id,
+      teknisiId: r.teknisiId ?? '',
+      assetNama: r.assetNama,
+      assetLokasi: r.assetLokasi,
+      pelaporNama: r.pelaporNama,
+      // deadlineAt nullable di ReportModel, tapi wajib di TechnicianTaskItem
+      deadlineAt: r.deadlineAt ?? r.createdAt,
+      reportedAt: r.createdAt,
+      status: r.status,
+      priority: r.prioritas ?? ReportPriority.sedang,
+      isOverdue: r.isOverdue,
+      assetId: r.assetId,
+      reportDescription: r.deskripsi,
+    );
+  }
 }

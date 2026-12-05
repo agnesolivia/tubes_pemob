@@ -4,7 +4,7 @@ import 'package:tubes_pemob/constants/app_colors.dart';
 import 'package:tubes_pemob/models/user_model.dart';
 import 'package:tubes_pemob/screens/pelapor/history_laporan_screen.dart';
 import 'package:tubes_pemob/screens/shared/notification_screen.dart';
-import 'package:tubes_pemob/screens/shared/profile_screen.dart';
+import '../screens/shared/profile_screen.dart';
 import 'package:tubes_pemob/screens/shared/scan_qr_screen.dart';
 import 'package:tubes_pemob/screens/teknisi/daftar_tugas_screen.dart';
 import 'package:tubes_pemob/services/auth_service.dart';
@@ -14,10 +14,7 @@ class _NavItemData {
   final IconData icon;
   final String label;
 
-  const _NavItemData({
-    required this.icon,
-    required this.label,
-  });
+  const _NavItemData({required this.icon, required this.label});
 }
 
 class BottomNavbar extends StatefulWidget {
@@ -68,17 +65,17 @@ class _BottomNavbarState extends State<BottomNavbar> {
   List<_NavItemData> get _items {
     final secondItem = switch (widget.role) {
       UserRole.pelapor => const _NavItemData(
-          icon: Icons.assignment_outlined,
-          label: 'Riwayat',
-        ),
+        icon: Icons.assignment_outlined,
+        label: 'Riwayat',
+      ),
       UserRole.admin => const _NavItemData(
-          icon: Icons.assignment_outlined,
-          label: 'Tiket',
-        ),
+        icon: Icons.assignment_outlined,
+        label: 'Tiket',
+      ),
       UserRole.teknisi => const _NavItemData(
-          icon: Icons.handyman_outlined,
-          label: 'Tugas',
-        ),
+        icon: Icons.handyman_outlined,
+        label: 'Tugas',
+      ),
     };
 
     return [
@@ -148,15 +145,13 @@ class _BottomNavbarState extends State<BottomNavbar> {
   }
 
   void _handleDefaultCenterPress(BuildContext context) {
-    final scanMode =
-        widget.role == UserRole.admin ? ScanQrMode.all : ScanQrMode.asset;
+    final scanMode = widget.role == UserRole.admin
+        ? ScanQrMode.all
+        : ScanQrMode.asset;
 
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ScanQrScreen(
-          mode: scanMode,
-          role: widget.role,
-        ),
+        builder: (_) => ScanQrScreen(mode: scanMode, role: widget.role),
       ),
     );
   }
@@ -165,6 +160,24 @@ class _BottomNavbarState extends State<BottomNavbar> {
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
     final items = _items;
+
+    final isAdmin = widget.role == UserRole.admin;
+    final isTechnician = widget.role == UserRole.teknisi;
+
+    final navBackgroundColor = isAdmin
+        ? const Color(0xFF173B6C)
+        : isTechnician
+            ? const Color(0xFF0F766E)
+            : AppColors.white;
+
+    final navSelectedColor =
+    (isAdmin || isTechnician) ? Colors.white : AppColors.primaryBlue;
+
+    final navUnselectedColor = isAdmin
+        ? const Color(0xFFB8C7DA)
+        : isTechnician
+            ? const Color(0xFFB2DFDB)
+            : const Color(0xFF8A94A6);
 
     return SizedBox(
       height: 78 + bottomPadding,
@@ -176,7 +189,7 @@ class _BottomNavbarState extends State<BottomNavbar> {
             height: 64 + bottomPadding,
             padding: EdgeInsets.only(bottom: bottomPadding),
             decoration: BoxDecoration(
-              color: AppColors.white,
+              color: navBackgroundColor,
               boxShadow: [
                 BoxShadow(
                   color: const Color(0xFF0F172A).withValues(alpha: 0.06),
@@ -192,6 +205,8 @@ class _BottomNavbarState extends State<BottomNavbar> {
                   icon: items[0].icon,
                   label: items[0].label,
                   isSelected: widget.selectedIndex == 0,
+                  selectedColor: navSelectedColor,
+                  unselectedColor: navUnselectedColor,
                   onTap: () => widget.onItemTapped != null
                       ? widget.onItemTapped!(0)
                       : _handleDefaultTap(context, 0),
@@ -200,6 +215,8 @@ class _BottomNavbarState extends State<BottomNavbar> {
                   icon: items[1].icon,
                   label: items[1].label,
                   isSelected: widget.selectedIndex == 1,
+                  selectedColor: navSelectedColor,
+                  unselectedColor: navUnselectedColor,
                   onTap: () => widget.onItemTapped != null
                       ? widget.onItemTapped!(1)
                       : _handleDefaultTap(context, 1),
@@ -213,6 +230,8 @@ class _BottomNavbarState extends State<BottomNavbar> {
                       icon: items[2].icon,
                       label: items[2].label,
                       isSelected: widget.selectedIndex == 2,
+                      selectedColor: navSelectedColor,
+                      unselectedColor: navUnselectedColor,
                       showBadgeDot: hasUnread,
                       onTap: () => widget.onItemTapped != null
                           ? widget.onItemTapped!(2)
@@ -224,6 +243,8 @@ class _BottomNavbarState extends State<BottomNavbar> {
                   icon: items[3].icon,
                   label: items[3].label,
                   isSelected: widget.selectedIndex == 3,
+                  selectedColor: navSelectedColor,
+                  unselectedColor: navUnselectedColor,
                   onTap: () => widget.onItemTapped != null
                       ? widget.onItemTapped!(3)
                       : _handleDefaultTap(context, 3),
@@ -237,14 +258,19 @@ class _BottomNavbarState extends State<BottomNavbar> {
               color: Colors.transparent,
               shape: const CircleBorder(),
               child: InkWell(
-                onTap: widget.onCenterPressed ??
+                onTap:
+                    widget.onCenterPressed ??
                     () => _handleDefaultCenterPress(context),
                 customBorder: const CircleBorder(),
                 child: Container(
                   width: 58,
                   height: 58,
                   decoration: BoxDecoration(
-                    color: AppColors.primaryBlue,
+                    color: isAdmin
+                        ? const Color(0xFF2563EB)
+                        : isTechnician
+                          ? const Color(0xFF14B8A6)
+                          : AppColors.primaryBlue,
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: AppColors.accentYellow,
@@ -258,11 +284,7 @@ class _BottomNavbarState extends State<BottomNavbar> {
                       ),
                     ],
                   ),
-                  child: Icon(
-                    _centerIcon,
-                    color: AppColors.white,
-                    size: 26,
-                  ),
+                  child: Icon(_centerIcon, color: AppColors.white, size: 26),
                 ),
               ),
             ),
@@ -279,20 +301,22 @@ class _NavBarItem extends StatelessWidget {
   final bool isSelected;
   final bool showBadgeDot;
   final VoidCallback onTap;
+  final Color selectedColor;
+  final Color unselectedColor;
 
   const _NavBarItem({
     required this.icon,
     required this.label,
     required this.isSelected,
+    required this.selectedColor,
+    required this.unselectedColor,
     this.showBadgeDot = false,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final color =
-        isSelected ? AppColors.primaryBlue : const Color(0xFF8A94A6);
-
+    final color = isSelected ? selectedColor : unselectedColor;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -315,10 +339,7 @@ class _NavBarItem extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: const Color(0xFFE53935),
                         shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AppColors.white,
-                          width: 1.5,
-                        ),
+                        border: Border.all(color: AppColors.white, width: 1.5),
                       ),
                     ),
                   ),

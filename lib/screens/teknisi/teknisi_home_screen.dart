@@ -33,8 +33,7 @@ class TeknisiHomeScreen extends StatefulWidget {
   });
 
   @override
-  State<TeknisiHomeScreen> createState() =>
-      _TeknisiHomeScreenState();
+  State<TeknisiHomeScreen> createState() => _TeknisiHomeScreenState();
 }
 
 class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
@@ -44,9 +43,7 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
 
   List<TechnicianTaskItem> get _myTasks {
     return widget.tasks
-        .where(
-          (task) => task.teknisiId == widget.currentUserUid,
-        )
+        .where((task) => task.teknisiId == widget.currentUserUid)
         .toList();
   }
 
@@ -56,9 +53,7 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
 
   int get _assignedCount {
     return _myTasks
-        .where(
-          (task) => task.status == ReportStatus.assigned,
-        )
+        .where((task) => task.status == ReportStatus.assigned)
         .length;
   }
 
@@ -68,9 +63,7 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
 
   int get _inProgressCount {
     return _myTasks
-        .where(
-          (task) => task.status == ReportStatus.inProgress,
-        )
+        .where((task) => task.status == ReportStatus.inProgress)
         .length;
   }
 
@@ -80,9 +73,7 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
 
   int get _resolvedCount {
     return _myTasks
-        .where(
-          (task) => task.status == ReportStatus.resolved,
-        )
+        .where((task) => task.status == ReportStatus.resolved)
         .length;
   }
 
@@ -98,9 +89,7 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
     }).toList();
 
     // SLA terdekat didahulukan.
-    tasks.sort(
-      (a, b) => a.deadlineAt.compareTo(b.deadlineAt),
-    );
+    tasks.sort((a, b) => a.deadlineAt.compareTo(b.deadlineAt));
 
     return tasks;
   }
@@ -150,11 +139,7 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
 
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => DetailLaporanScreen(
-          task: task,
-        ),
-      ),
+      MaterialPageRoute(builder: (context) => DetailLaporanScreen(task: task)),
     );
   }
 
@@ -194,7 +179,7 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
       ),
 
       child: Scaffold(
-        backgroundColor: AppColors.primaryBlue,
+        backgroundColor: const Color(0xFF0F766E),
 
         body: Stack(
           children: [
@@ -220,12 +205,7 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
                 SafeArea(
                   bottom: false,
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      22,
-                      12,
-                      22,
-                      22,
-                    ),
+                    padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
                     child: _buildHeader(),
                   ),
                 ),
@@ -236,7 +216,7 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
                     width: double.infinity,
 
                     decoration: const BoxDecoration(
-                      color: Color(0xFFFAFBFD),
+                      color: Color(0xFFE6FFFB),
                       borderRadius: BorderRadius.only(
                         topLeft: Radius.circular(32),
                         topRight: Radius.circular(32),
@@ -246,12 +226,7 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
                     child: SingleChildScrollView(
                       physics: const BouncingScrollPhysics(),
 
-                      padding: const EdgeInsets.fromLTRB(
-                        20,
-                        22,
-                        20,
-                        115,
-                      ),
+                      padding: const EdgeInsets.fromLTRB(20, 22, 20, 115),
 
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -366,9 +341,7 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.white.withValues(
-                        alpha: 0.9,
-                      ),
+                      color: AppColors.white.withValues(alpha: 0.9),
                     ),
                   ),
                 ],
@@ -393,39 +366,32 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // SECTION HEADER
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
               'Ringkasan Tugas',
-
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
                 color: const Color(0xFF0A0D14),
               ),
             ),
-
             GestureDetector(
               onTap: _onViewAllTasksPressed,
               child: Row(
                 children: [
                   Text(
                     'Lihat Semua Tugas',
-
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 11.5,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primaryBlue,
+                      color: const Color(0xFF0F766E),
                     ),
                   ),
-
-                  const SizedBox(width: 3),
-
                   const Icon(
                     Icons.chevron_right_rounded,
-                    color: AppColors.primaryBlue,
+                    color: Color(0xFF0F766E),
                     size: 20,
                   ),
                 ],
@@ -434,48 +400,34 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
           ],
         ),
 
-        const SizedBox(height: 17),
+        const SizedBox(height: 16),
 
-        // STATUS SUMMARY CARDS
-        Row(
-          children: [
-            Expanded(
-              child: _TaskSummaryCard(
-                label: 'Baru Ditugaskan',
-                count: _assignedCount,
-                icon: Icons.assignment_outlined,
-                backgroundColor: const Color(0xFFE8F1FF),
-                iconColor: AppColors.primaryBlue,
-                textColor: const Color(0xFF14213D),
-              ),
-            ),
+        _TaskSummaryCard(
+          label: 'Baru Ditugaskan',
+          subtitle: 'Tugas menunggu pengerjaan',
+          count: _assignedCount,
+          icon: Icons.assignment_outlined,
+          gradientColors: const [Color(0xFF2868D8), Color(0xFF27C98A)],
+        ),
 
-            const SizedBox(width: 10),
+        const SizedBox(height: 12),
 
-            Expanded(
-              child: _TaskSummaryCard(
-                label: 'Sedang Dikerjakan',
-                count: _inProgressCount,
-                icon: Icons.build_rounded,
-                backgroundColor: const Color(0xFFFFF1E3),
-                iconColor: const Color(0xFFC65A0A),
-                textColor: const Color(0xFF7C2D12),
-              ),
-            ),
+        _TaskSummaryCard(
+          label: 'Sedang Dikerjakan',
+          subtitle: 'Tugas dalam proses perbaikan',
+          count: _inProgressCount,
+          icon: Icons.build_rounded,
+          gradientColors: const [Color(0xFF20BD79), Color(0xFF3975E5)],
+        ),
 
-            const SizedBox(width: 10),
+        const SizedBox(height: 12),
 
-            Expanded(
-              child: _TaskSummaryCard(
-                label: 'Selesai',
-                count: _resolvedCount,
-                icon: Icons.check_circle_outline_rounded,
-                backgroundColor: const Color(0xFFE1F7E9),
-                iconColor: const Color(0xFF15803D),
-                textColor: const Color(0xFF14532D),
-              ),
-            ),
-          ],
+        _TaskSummaryCard(
+          label: 'Selesai',
+          subtitle: 'Tugas yang telah diselesaikan',
+          count: _resolvedCount,
+          icon: Icons.check_circle_outline_rounded,
+          gradientColors: const [Color(0xFF2868D8), Color(0xFF27C98A)],
         ),
       ],
     );
@@ -485,82 +437,76 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
   // ACTIVE TASK SECTION
   // ==========================================================
 
-  Widget _buildActiveTaskSection() {
-    final tasks = _activeTasks;
+  
+Widget _buildActiveTaskSection() {
+  final tasks = _activeTasks;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // SECTION HEADER
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Tugas Aktif',
-
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                color: const Color(0xFF0A0D14),
-              ),
-            ),
-
-            // SORT INDICATOR
-            Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 10,
-                vertical: 8,
-              ),
-
-              decoration: BoxDecoration(
-                color: const Color(0xFFEAF2FF),
-                borderRadius: BorderRadius.circular(14),
-              ),
-
-              child: Row(
-                children: [
-                  const Icon(
-                    Icons.info_outline_rounded,
-                    color: AppColors.primaryBlue,
-                    size: 16,
-                  ),
-
-                  const SizedBox(width: 6),
-
-                  Text(
-                    'Deadline Terdekat',
-
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 9,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 15),
-
-        // EMPTY STATE
-        if (tasks.isEmpty)
-          const _EmptyTaskCard()
-        else
-          ...tasks.map(
-            (task) => Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-
-              child: _ActiveTaskCard(
-                task: task,
-                onTap: () => _onTaskPressed(task),
-              ),
+  return Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      // SECTION HEADER
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            'Tugas Aktif',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+              color: const Color(0xFF0A0D14),
             ),
           ),
-      ],
-    );
-  }
+
+          // SORT INDICATOR
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 11,
+              vertical: 8,
+            ),
+            decoration: BoxDecoration(
+              color: const Color(0xFFCCFBF1),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.schedule_rounded,
+                  color: Color(0xFF0F766E),
+                  size: 16,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Deadline Terdekat',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 9,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF115E59),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+
+      const SizedBox(height: 16),
+
+      // TASK LIST
+      if (tasks.isEmpty)
+        const _EmptyTaskCard()
+      else
+        ...tasks.map(
+          (task) => Padding(
+            padding: const EdgeInsets.only(bottom: 13),
+            child: _ActiveTaskCard(
+              task: task,
+              onTap: () => _onTaskPressed(task),
+            ),
+          ),
+        ),
+    ],
+  );
+}
 }
 
 // ============================================================
@@ -569,92 +515,95 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
 
 class _TaskSummaryCard extends StatelessWidget {
   final String label;
+  final String subtitle;
   final int count;
   final IconData icon;
-
-  final Color backgroundColor;
-  final Color iconColor;
-  final Color textColor;
+  final List<Color> gradientColors;
 
   const _TaskSummaryCard({
     required this.label,
+    required this.subtitle,
     required this.count,
     required this.icon,
-    required this.backgroundColor,
-    required this.iconColor,
-    required this.textColor,
+    required this.gradientColors,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      constraints: const BoxConstraints(
-        minHeight: 135,
-      ),
-
-      padding: const EdgeInsets.fromLTRB(
-        10,
-        14,
-        9,
-        13,
-      ),
-
+      height: 112,
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
       decoration: BoxDecoration(
-        color: backgroundColor,
-        borderRadius: BorderRadius.circular(19),
+        gradient: LinearGradient(
+          colors: gradientColors,
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ),
+        borderRadius: BorderRadius.circular(25),
       ),
-
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
           // ICON
           Container(
-            width: 42,
-            height: 42,
-
+            width: 56,
+            height: 56,
             decoration: BoxDecoration(
-              color: AppColors.white.withValues(
-                alpha: 0.65,
-              ),
-              shape: BoxShape.circle,
+              color: Colors.white.withValues(alpha: 0.20),
+              borderRadius: BorderRadius.circular(17),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
             ),
-
             alignment: Alignment.center,
+            child: Icon(icon, color: Colors.white, size: 29),
+          ),
 
-            child: Icon(
-              icon,
-              size: 25,
-              color: iconColor,
+          const SizedBox(width: 13),
+
+          // TITLE DAN SUBTITLE
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.white.withValues(alpha: 0.9),
+                  ),
+                ),
+              ],
             ),
           ),
 
-          const SizedBox(height: 7),
+          const SizedBox(width: 8),
 
-          // COUNT
+          // JUMLAH TUGAS
           Text(
             '$count',
-
             style: GoogleFonts.plusJakartaSans(
               fontSize: 25,
               fontWeight: FontWeight.w900,
-              color: textColor,
+              color: Colors.white,
             ),
           ),
 
-          // LABEL
-          Text(
-            label,
+          const SizedBox(width: 7),
 
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              color: textColor,
-              height: 1.35,
-            ),
-          ),
+          Icon(Icons.chevron_right_rounded, color: Colors.white, size: 24),
         ],
       ),
     );
@@ -669,10 +618,7 @@ class _ActiveTaskCard extends StatelessWidget {
   final TechnicianTaskItem task;
   final VoidCallback onTap;
 
-  const _ActiveTaskCard({
-    required this.task,
-    required this.onTap,
-  });
+  const _ActiveTaskCard({required this.task, required this.onTap});
 
   // ==========================================================
   // PRIORITY COLOR
@@ -776,35 +722,14 @@ class _ActiveTaskCard extends StatelessWidget {
 
           borderRadius: BorderRadius.circular(19),
 
-          border: Border(
-            top: const BorderSide(
-              color: Color(0xFFE5EAF2),
-              width: 1,
-            ),
-
-            right: const BorderSide(
-              color: Color(0xFFE5EAF2),
-              width: 1,
-            ),
-
-            bottom: const BorderSide(
-              color: Color(0xFFE5EAF2),
-              width: 1,
-            ),
-
-            left: BorderSide(
-              color: task.isOverdue
-                  ? AppColors.statusRejectedText
-                  : _priorityColor,
-              width: 4,
-            ),
+          border: Border.all(
+              color: const Color(0xFF0F766E),
+              width: 3,
           ),
 
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF0F172A).withValues(
-                alpha: 0.035,
-              ),
+              color: const Color(0xFF0F172A).withValues(alpha: 0.035),
               blurRadius: 12,
               offset: const Offset(0, 4),
             ),
@@ -818,7 +743,7 @@ class _ActiveTaskCard extends StatelessWidget {
               height: 84,
 
               decoration: BoxDecoration(
-                color: const Color(0xFFE8F1FF),
+                color: const Color(0xFFCCFBF1),
                 borderRadius: BorderRadius.circular(17),
               ),
 
@@ -826,7 +751,7 @@ class _ActiveTaskCard extends StatelessWidget {
 
               child: Icon(
                 task.assetIcon,
-                color: AppColors.primaryBlue,
+                color: const Color(0xFF0F766E),
                 size: 40,
               ),
             ),
@@ -935,7 +860,7 @@ class _ActiveTaskCard extends StatelessWidget {
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 9,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.primaryBlue,
+                      color: const Color(0xFF0F766E),
                     ),
                   ),
                 ],
@@ -963,11 +888,7 @@ class _ActiveTaskCard extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        _priorityIcon,
-                        size: 15,
-                        color: _priorityColor,
-                      ),
+                      Icon(_priorityIcon, size: 15, color: _priorityColor),
 
                       const SizedBox(width: 4),
 
@@ -1068,7 +989,7 @@ class _TechnicianIllustration extends StatelessWidget {
             child: Icon(
               Icons.settings_rounded,
               size: 70,
-              color: Color(0xFF5C9AFF),
+              color: Color(0xFF14B8A6),
             ),
           ),
 
@@ -1079,7 +1000,7 @@ class _TechnicianIllustration extends StatelessWidget {
             child: Icon(
               Icons.build_rounded,
               size: 65,
-              color: Color(0xFF9BC1FF),
+              color: Color(0xFF99F6E4),
             ),
           ),
         ],
@@ -1099,17 +1020,12 @@ class _EmptyTaskCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: 18,
-        vertical: 28,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 28),
 
       decoration: BoxDecoration(
         color: AppColors.white,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: AppColors.border,
-        ),
+        border: Border.all(color: AppColors.border),
       ),
 
       child: Column(

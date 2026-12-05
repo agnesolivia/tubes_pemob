@@ -2,33 +2,73 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:tubes_pemob/constants/app_colors.dart';
 import 'package:tubes_pemob/models/user_model.dart';
-import 'package:tubes_pemob/screens/admin/admin_dashboard_screen.dart';
+import 'package:tubes_pemob/screens/admin/admin_main_screen.dart';
+import 'package:tubes_pemob/screens/auth/email_verification_screen.dart';
 import 'package:tubes_pemob/screens/auth/login_screen.dart';
-import 'package:tubes_pemob/screens/pelapor/pelapor_home_screen.dart';
-import 'package:tubes_pemob/screens/teknisi/teknisi_home_screen.dart';
+import 'package:tubes_pemob/screens/pelapor/pelapor_main_screen.dart';
+import 'package:tubes_pemob/screens/teknisi/teknisi_main_screen.dart';
 import 'package:tubes_pemob/services/auth_service.dart';
+import 'package:tubes_pemob/services/notification_service.dart';
 
-class AuthWrapper extends StatelessWidget {
+class AuthWrapper extends StatefulWidget {
   const AuthWrapper({super.key});
+
+  @override
+  State<AuthWrapper> createState() => _AuthWrapperState();
+}
+
+class _AuthWrapperState extends State<AuthWrapper> {
+  String? _cachedUid;
+  Stream<UserModel?>? _userStream;
+
+  @override
+  void dispose() {
+    NotificationService.instance.stopForegroundListener();
+    super.dispose();
+  }
+
+  Stream<UserModel?> _getUserStream(String uid) {
+    if (_cachedUid != uid || _userStream == null) {
+      _cachedUid = uid;
+      _userStream = AuthService.instance.streamUserData(uid);
+    }
+    return _userStream!;
+  }
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<User?>(
-      stream: AuthService.instance.authStateChanges,
+      // userChanges() ikut terpanggil saat user.reload() mendeteksi emailVerified == true
+      stream: FirebaseAuth.instance.userChanges(),
       builder: (context, authSnapshot) {
-        if (authSnapshot.connectionState == ConnectionState.waiting) {
+        if (authSnapshot.connectionState == ConnectionState.waiting &&
+            !authSnapshot.hasData) {
           return const _AuthLoadingScreen();
         }
 
         final firebaseUser = authSnapshot.data;
         if (firebaseUser == null) {
+          _cachedUid = null;
+          _userStream = null;
+          NotificationService.instance.stopForegroundListener();
           return const LoginScreen();
         }
 
+        // Gerbang wajib verifikasi email sebelum masuk ke halaman utama
+        if (!firebaseUser.emailVerified) {
+          NotificationService.instance.stopForegroundListener();
+          return EmailVerificationScreen(
+            onVerified: () {
+              if (mounted) setState(() {});
+            },
+          );
+        }
+
         return StreamBuilder<UserModel?>(
-          stream: AuthService.instance.streamUserData(firebaseUser.uid),
+          stream: _getUserStream(firebaseUser.uid),
           builder: (context, userSnapshot) {
-            if (userSnapshot.connectionState == ConnectionState.waiting) {
+            if (userSnapshot.connectionState == ConnectionState.waiting &&
+                !userSnapshot.hasData) {
               return const _AuthLoadingScreen();
             }
 
@@ -45,16 +85,22 @@ class AuthWrapper extends StatelessWidget {
               );
             }
 
+            // Aktifkan listener banner notifikasi foreground sesuai akun & role aktif
+            NotificationService.instance.startForegroundListener(
+              uid: user.uid,
+              userRole: user.role,
+            );
+
             if (user.isAdmin) {
-              return const AdminDashboardScreen();
+              return const AdminMainScreen();
             }
-           if (user.isTeknisi) {
-  return TeknisiHomeScreen(
-    currentUserUid: user.uid,
-    technicianName: user.nama,
-  );
-}
-            return const PelaporHomeScreen();
+            if (user.isTeknisi) {
+              return TeknisiMainScreen(
+                currentUserUid: user.uid,
+                technicianName: user.nama,
+              );
+            }
+            return const PelaporMainScreen();
           },
         );
       },

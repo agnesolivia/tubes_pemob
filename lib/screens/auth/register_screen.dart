@@ -6,6 +6,7 @@ import 'package:tubes_pemob/screens/auth/login_screen.dart';
 import 'package:tubes_pemob/services/auth_service.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -20,6 +21,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController _confirmPasswordController =
       TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  final GlobalKey<FormFieldState> _confirmPasswordFieldKey =
+    GlobalKey<FormFieldState>();
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
@@ -38,6 +41,73 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 
+  void _onFieldChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController.addListener(_onFieldChanged);
+    _emailController.addListener(_onFieldChanged);
+    _passwordController.addListener(_onFieldChanged);
+    _confirmPasswordController.addListener(_onFieldChanged);
+  }
+
+  String? _validateName(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return 'Nama lengkap wajib diisi.';
+    if (text.length < 5) return 'Nama lengkap minimal 5 karakter.';
+    if (text.length > 60) return 'Nama lengkap maksimal 60 karakter.';
+    final nameRegex = RegExp(r"^[a-zA-ZÀ-ÿ\s\.\'\-]+$");
+    if (!nameRegex.hasMatch(text)) {
+      return 'Nama hanya boleh berisi huruf dan spasi.';
+    }
+    return null;
+  }
+
+  String? _validateEmail(String? value) {
+    final text = value?.trim() ?? '';
+    if (text.isEmpty) return 'Email wajib diisi.';
+    final emailRegex = RegExp(r'^[\w\.\-]+@([\w\-]+\.)+[\w\-]{2,}$');
+    if (!emailRegex.hasMatch(text)) return 'Format email tidak valid.';
+    return null;
+  }
+
+  bool get _hasMinLength => _passwordController.text.length >= 8;
+  bool get _hasUppercase => RegExp(r'[A-Z]').hasMatch(_passwordController.text);
+  bool get _hasLowercase => RegExp(r'[a-z]').hasMatch(_passwordController.text);
+  bool get _hasNumber => RegExp(r'[0-9]').hasMatch(_passwordController.text);
+  bool get _hasSymbol =>
+      RegExp(r'[^A-Za-z0-9\s]').hasMatch(_passwordController.text);
+
+  String? _validatePassword(String? value) {
+    final text = value ?? '';
+    if (text.isEmpty) return 'Kata sandi wajib diisi.';
+    if (!_hasMinLength ||
+        !_hasUppercase ||
+        !_hasLowercase ||
+        !_hasNumber ||
+        !_hasSymbol) {
+      return 'Kata sandi belum memenuhi semua syarat.';
+    }
+    return null;
+  }
+
+  String? _validateConfirmPassword(String? value) {
+    final text = value ?? '';
+    if (text.isEmpty) return 'Konfirmasi kata sandi wajib diisi.';
+    if (text != _passwordController.text) {
+      return 'Konfirmasi kata sandi tidak cocok.';
+    }
+    return null;
+  }
+
+  bool get _isFormValid =>
+      _validateName(_nameController.text) == null &&
+      _validateEmail(_emailController.text) == null &&
+      _validatePassword(_passwordController.text) == null &&
+      _validateConfirmPassword(_confirmPasswordController.text) == null;
 
   @override
   void dispose() {
@@ -62,21 +132,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
         email: email,
         password: password,
       );
-      if (mounted && Navigator.of(context).canPop()) {
-        Navigator.of(context).popUntil((route) => route.isFirst);
-      }
+      if (!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
     } on FirebaseAuthException catch (e) {
       if (e.code == 'email-already-in-use') {
         _showMessage('Email sudah terdaftar. Silakan masuk.');
       } else if (e.code == 'invalid-email') {
         _showMessage('Format email tidak valid.');
       } else if (e.code == 'weak-password') {
-        _showMessage('Kata sandi terlalu lemah.');
+        _showMessage('Kata sandi terlalu lemah (minimal 8 karakter).');
+      } else if (e.code == 'network-request-failed') {
+        _showMessage('Koneksi internet bermasalah.');
+      } else if (e.code == 'too-many-requests') {
+        _showMessage('Terlalu banyak percobaan. Coba lagi beberapa saat.');
       } else {
         _showMessage(e.message ?? 'Pendaftaran gagal (${e.code}).');
       }
-    } catch (e) {
-      _showMessage('Pendaftaran gagal: $e');
     } finally {
       if (mounted) setState(() => _isEmailLoading = false);
     }
@@ -177,7 +248,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         padding: const EdgeInsets.fromLTRB(26, 28, 26, 24),
                           child: Form(
                             key: _formKey,
-                            autovalidateMode: AutovalidateMode.onUserInteraction,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
@@ -212,14 +282,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   const SizedBox(height: 8),
                                   TextFormField(
                                     controller: _nameController,
+                                    autovalidateMode: AutovalidateMode.onUserInteraction,
                                     textCapitalization: TextCapitalization.words,
                                     style: _inputTextStyle(),
-                                    validator: (value) {
-                                      final text = value?.trim() ?? '';
-                                      if (text.isEmpty) return 'Nama lengkap wajib diisi.';
-                                      if (text.length < 3) return 'Nama minimal 3 karakter.';
-                                      return null;
-                                    },
+                                    validator: _validateName,
                                     decoration: _pillInputDecoration(
                                       hintText: 'Masukkan nama lengkap',
                                     ),
@@ -232,15 +298,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   const SizedBox(height: 8),
                                   TextFormField(
                                     controller: _emailController,
+                                    autovalidateMode: AutovalidateMode.onUserInteraction,
                                     keyboardType: TextInputType.emailAddress,
                                     style: _inputTextStyle(),
-                                    validator: (value) {
-                                      final text = value?.trim() ?? '';
-                                      if (text.isEmpty) return 'Email wajib diisi.';
-                                      final emailRegex = RegExp(r'^[\w\.\-]+@([\w\-]+\.)+[\w\-]{2,4}$');
-                                      if (!emailRegex.hasMatch(text)) return 'Format email tidak valid.';
-                                      return null;
-                                    },
+                                    validator: _validateEmail,
                                     decoration: _pillInputDecoration(
                                       hintText: 'nama@gmail.com',
                                     ),
@@ -253,19 +314,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   const SizedBox(height: 8),
                                   TextFormField(
                                     controller: _passwordController,
+                                    autovalidateMode: AutovalidateMode.onUserInteraction,
                                     obscureText: _obscurePassword,
                                     style: _inputTextStyle(),
                                     onChanged: (_) {
                                       if (_confirmPasswordController.text.isNotEmpty) {
-                                        _formKey.currentState?.validate();
+                                        _confirmPasswordFieldKey.currentState?.validate();
                                       }
                                     },
-                                    validator: (value) {
-                                      final text = value ?? '';
-                                      if (text.isEmpty) return 'Kata sandi wajib diisi.';
-                                      if (text.length < 8) return 'Kata sandi minimal 8 karakter.';
-                                      return null;
-                                    },
+                                    validator: _validatePassword,
                                     decoration: _pillInputDecoration(
                                       hintText: 'Minimal 8 karakter',
                                       suffixIcon: Padding(
@@ -288,23 +345,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     ),
                                   ),
 
+                                  if (_passwordController.text.isNotEmpty && !
+                                  (_hasMinLength &&
+                                   _hasUppercase &&
+                                   _hasLowercase &&
+                                   _hasNumber &&
+                                   _hasSymbol)) ...[
+                                    const SizedBox(height: 10),
+                                    _buildPasswordChecklist(),
+                                  ],
                                   const SizedBox(height: 15),
 
                                   // 4. Label & Input Konfirmasi Kata Sandi
                                   _buildFieldLabel('Konfirmasi kata Sandi'),
                                   const SizedBox(height: 8),
                                   TextFormField(
+                                    key: _confirmPasswordFieldKey,
                                     controller: _confirmPasswordController,
+                                    autovalidateMode: AutovalidateMode.onUserInteraction,
                                     obscureText: _obscureConfirmPassword,
                                     style: _inputTextStyle(),
-                                    validator: (value) {
-                                      final text = value ?? '';
-                                      if (text.isEmpty) return 'Konfirmasi kata sandi wajib diisi.';
-                                      if (text != _passwordController.text) {
-                                        return 'Konfirmasi kata sandi tidak cocok.';
-                                      }
-                                      return null;
-                                    },
+                                    validator: _validateConfirmPassword,
                                     decoration: _pillInputDecoration(
                                       hintText: 'Masukkan kata sandi',
                                       suffixIcon: Padding(
@@ -336,25 +397,35 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     height: 52,
                                     decoration: BoxDecoration(
                                       borderRadius: BorderRadius.circular(30),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: AppColors.primaryBlue
-                                              .withValues(alpha: 0.25),
-                                          blurRadius: 14,
-                                          offset: const Offset(0, 6),
-                                        ),
-                                      ],
+                                      boxShadow: _isFormValid
+                                          ? [
+                                              BoxShadow(
+                                                color: AppColors.primaryBlue
+                                                    .withValues(alpha: 0.25),
+                                                blurRadius: 14,
+                                                offset: const Offset(0, 6),
+                                              ),
+                                            ]
+                                          : [],
                                     ),
                                     child: ElevatedButton(
-                                      onPressed: _isAnyLoading ? null : _onRegisterPressed,
+                                      onPressed: (_isAnyLoading || !_isFormValid)
+                                          ? null
+                                          : _onRegisterPressed,
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: AppColors.primaryBlue,
                                         foregroundColor: AppColors.white,
+                                        disabledBackgroundColor:
+                                            const Color(0xFFCBD5E1),
+                                        disabledForegroundColor:
+                                            AppColors.white,
                                         elevation: 0,
                                         shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(30),
+                                          borderRadius:
+                                              BorderRadius.circular(30),
                                         ),
                                       ),
+
                                       child: _isEmailLoading
                                     ? const SizedBox(
                                         width: 22,
@@ -499,6 +570,83 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildPasswordChecklist() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF4F7FC),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFDCE7FA)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: _buildCheckItem('Min. 8 karakter', _hasMinLength),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildCheckItem('Huruf besar (A-Z)', _hasUppercase),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _buildCheckItem('Huruf kecil (a-z)', _hasLowercase),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildCheckItem('Angka (0-9)', _hasNumber),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: _buildCheckItem('Simbol (@#!\$)', _hasSymbol),
+              ),
+              const SizedBox(width: 8),
+              const Expanded(child: SizedBox.shrink()),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCheckItem(String label, bool isMet) {
+    final color = isMet ? const Color(0xFF16A34A) : const Color(0xFF64748B);
+    return Row(
+      children: [
+        Icon(
+          isMet
+              ? Icons.check_circle_rounded
+              : Icons.radio_button_unchecked_rounded,
+          size: 15,
+          color: color,
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 11.5,
+              fontWeight: isMet ? FontWeight.w700 : FontWeight.w500,
+              color: color,
+            ),
+          ),
+        ),
+      ],
     );
   }
 

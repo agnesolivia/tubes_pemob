@@ -2,19 +2,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:tubes_pemob/constants/app_colors.dart';
+import 'package:tubes_pemob/models/user_model.dart';
 import 'package:tubes_pemob/screens/pelapor/form_pengaduan_screen.dart';
+import 'package:tubes_pemob/screens/shared/detail_laporan_screen.dart';
+import 'package:tubes_pemob/services/auth_service.dart';
+import 'package:tubes_pemob/models/report_model.dart';
+import 'package:tubes_pemob/services/report_service.dart';
+import 'package:tubes_pemob/services/storage_service.dart';
 
-class PelaporHomeScreen extends StatefulWidget {
-  const PelaporHomeScreen({super.key});
+class PelaporHomeScreen extends StatelessWidget {
+  final ValueChanged<int>? onSwitchTab;
 
-  @override
-  State<PelaporHomeScreen> createState() => _PelaporHomeScreenState();
-}
+  const PelaporHomeScreen({
+    super.key,
+    this.onSwitchTab,
+  });
 
-class _PelaporHomeScreenState extends State<PelaporHomeScreen> {
-  int _selectedNavIndex = 0;
-
-  void _onCreateReportPressed() {
+  void _onCreateReportPressed(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => const CreateReportScreen(),
@@ -22,9 +26,64 @@ class _PelaporHomeScreenState extends State<PelaporHomeScreen> {
     );
   }
 
-  void _onViewAllReportsPressed() {
-  Navigator.pushNamed(context, '/riwayat-laporan');
-}
+  void _onViewAllReportsPressed(BuildContext context) {
+    if (onSwitchTab != null) {
+      onSwitchTab!(1);
+      return;
+    }
+    Navigator.pushNamed(context, '/riwayat-laporan');
+  }
+
+  void _openProfileScreen(BuildContext context) {
+    if (onSwitchTab != null) {
+      onSwitchTab!(3);
+      return;
+    }
+    Navigator.pushNamed(context, '/profile');
+  }
+
+  ({int step, String percent, String stageText}) _progressFromStatus(
+    ReportStatus status,
+  ) {
+    switch (status) {
+      case ReportStatus.reported:
+        return (
+          step: 1,
+          percent: '20%',
+          stageText: 'Tahap 1/5: Menunggu verifikasi Admin',
+        );
+      case ReportStatus.verified:
+        return (
+          step: 2,
+          percent: '40%',
+          stageText: 'Tahap 2/5: Diverifikasi, menunggu teknisi',
+        );
+      case ReportStatus.assigned:
+        return (
+          step: 3,
+          percent: '60%',
+          stageText: 'Tahap 3/5: Teknisi telah ditugaskan',
+        );
+      case ReportStatus.inProgress:
+        return (
+          step: 4,
+          percent: '80%',
+          stageText: 'Tahap 4/5: Teknisi sedang memperbaiki',
+        );
+      case ReportStatus.resolved:
+        return (
+          step: 5,
+          percent: '100%',
+          stageText: 'Tahap 5/5: Perbaikan selesai',
+        );
+      case ReportStatus.rejected:
+        return (
+          step: 1,
+          percent: '0%',
+          stageText: 'Laporan ditolak Admin',
+        );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +95,6 @@ class _PelaporHomeScreenState extends State<PelaporHomeScreen> {
       ),
       child: Scaffold(
         backgroundColor: AppColors.primaryBlue,
-        extendBody: true,
         body: Stack(
           children: [
             // 1. Background Gelombang Biru Atas
@@ -61,7 +119,7 @@ class _PelaporHomeScreenState extends State<PelaporHomeScreen> {
                     padding: const EdgeInsets.fromLTRB(22, 12, 22, 18),
                     child: Column(
                       children: [
-                        // Baris Logo Snafix & Avatar Profil 'R'
+                        // Baris Logo SnaFix & Avatar Profil
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -71,9 +129,7 @@ class _PelaporHomeScreenState extends State<PelaporHomeScreen> {
                               fit: BoxFit.contain,
                             ),
                             GestureDetector(
-                              onTap: () {
-                                Navigator.pushNamed(context, '/profile');
-                              },
+                              onTap: () => _openProfileScreen(context),
                               child: Container(
                                 width: 42,
                                 height: 42,
@@ -87,20 +143,77 @@ class _PelaporHomeScreenState extends State<PelaporHomeScreen> {
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.12),
+                                      color:
+                                          Colors.black.withValues(alpha: 0.12),
                                       blurRadius: 8,
                                       offset: const Offset(0, 3),
                                     ),
                                   ],
                                 ),
                                 alignment: Alignment.center,
-                                child: Text(
-                                  'R',
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: AppColors.white,
-                                  ),
+                                child: StreamBuilder<UserModel?>(
+                                  stream:
+                                      AuthService.instance.currentUser == null
+                                          ? null
+                                          : AuthService.instance.streamUserData(
+                                              AuthService
+                                                  .instance.currentUser!.uid,
+                                            ),
+
+                                  builder: (context, snapshot) {
+                                    final user = snapshot.data;
+                                    final nama = user?.nama ??
+                                        AuthService.instance.currentUser
+                                            ?.displayName ??
+                                        'U';
+                                    final initial = nama.trim().isEmpty
+                                        ? 'U'
+                                        : nama.trim()[0].toUpperCase();
+
+                                    final bytes = StorageService.instance
+                                        .base64ToBytes(user?.photoBase64);
+                                    if (bytes != null) {
+                                      return ClipOval(
+                                        child: Image.memory(
+                                          bytes,
+                                          width: 42,
+                                          height: 42,
+                                          fit: BoxFit.cover,
+                                        ),
+                                      );
+                                    }
+
+                                    final photoUrl = AuthService
+                                        .instance.currentUser?.photoURL;
+                                    if (photoUrl != null &&
+                                        photoUrl.isNotEmpty) {
+                                      return ClipOval(
+                                        child: Image.network(
+                                          photoUrl,
+                                          width: 42,
+                                          height: 42,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) => Text(
+                                            initial,
+                                            style: GoogleFonts.plusJakartaSans(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    }
+
+                                    return Text(
+                                      initial,
+                                      style: GoogleFonts.plusJakartaSans(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.white,
+                                      ),
+                                    );
+                                  },
                                 ),
                               ),
                             ),
@@ -205,7 +318,8 @@ class _PelaporHomeScreenState extends State<PelaporHomeScreen> {
                                 ],
                               ),
                               child: ElevatedButton.icon(
-                                onPressed: _onCreateReportPressed,
+                                onPressed: () =>
+                                    _onCreateReportPressed(context),
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.primaryBlue,
                                   foregroundColor: AppColors.white,
@@ -237,124 +351,265 @@ class _PelaporHomeScreenState extends State<PelaporHomeScreen> {
 
                         // Area Scrollable: Ringkasan & Pantau Laporan Aktif
                         Expanded(
-                          child: SingleChildScrollView(
-                            physics: const BouncingScrollPhysics(),
-                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 105),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                // Header Section: Ringkasan Laporan Kamu
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
+                          child: StreamBuilder<List<ReportModel>>(
+                            stream: AuthService.instance.currentUser == null
+                                ? null
+                                : ReportService.instance.streamReportsByPelapor(
+                                    AuthService.instance.currentUser!.uid,
+                                  ),
+                            builder: (context, snapshot) {
+                              final reports = snapshot.data ?? [];
+                              final menunggu = reports
+                                  .where(
+                                      (r) => r.status == ReportStatus.reported)
+                                  .length;
+                              final diproses = reports
+                                  .where((r) =>
+                                      r.status == ReportStatus.verified ||
+                                      r.status == ReportStatus.assigned ||
+                                      r.status == ReportStatus.inProgress)
+                                  .length;
+                              final selesai = reports
+                                  .where(
+                                      (r) => r.status == ReportStatus.resolved)
+                                  .length;
+                              final activeReports = reports
+                                  .where((r) =>
+                                      !r.isClosed || r.isAwaitingConfirmation)
+                                  .toList()
+                                ..sort((a, b) {
+                                  if (a.isAwaitingConfirmation !=
+                                      b.isAwaitingConfirmation) {
+                                    return a.isAwaitingConfirmation ? -1 : 1;
+                                  }
+                                  return b.createdAt.compareTo(a.createdAt);
+                                });
+
+                              return SingleChildScrollView(
+                                physics: const BouncingScrollPhysics(),
+                                padding:
+                                    const EdgeInsets.fromLTRB(20, 16, 20, 105),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
-                                      'Ringkasan Laporan Kamu',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 15.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: const Color(0xFF0A0D14),
-                                      ),
-                                    ),
-                                    GestureDetector(
-                                      onTap: _onViewAllReportsPressed,
-                                      child: Text(
-                                        'Total 7 Laporan',
-                                        style: GoogleFonts.plusJakartaSans(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.primaryBlue,
+                                    // Header Section: Ringkasan Laporan Kamu
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          'Ringkasan Laporan Kamu',
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 15.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: const Color(0xFF0A0D14),
+                                          ),
                                         ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-
-                                const SizedBox(height: 12),
-
-                                // 3 Kartu Ringkasan Status
-                                Row(
-                                  children: const [
-                                    Expanded(
-                                      child: _SummaryStatusCard(
-                                        badgeText: 'Menunggu',
-                                        badgeBgColor: Color(0xFFFEF3C7),
-                                        badgeTextColor: Color(0xFFA16207),
-                                        count: '1',
-                                        subtitle: 'Menunggu verifikasi',
-                                      ),
-                                    ),
-                                    SizedBox(width: 10),
-                                    Expanded(
-                                      child: _SummaryStatusCard(
-                                        badgeText: 'Diproses',
-                                        badgeBgColor: Color(0xFFDCFCE7),
-                                        badgeTextColor: Color(0xFF15803D),
-                                        count: '2',
-                                        subtitle: 'Sedang jalan',
-                                      ),
-                                    ),
-                                    SizedBox(width: 10),
-                                    Expanded(
-                                      child: _SummaryStatusCard(
-                                        badgeText: 'Selesai',
-                                        badgeBgColor: Color(0xFFDBEAFE),
-                                        badgeTextColor: Color(0xFF1D4ED8),
-                                        count: '4',
-                                        subtitle: 'Telah diperbaiki',
-                                      ),
-                                    ),
-                                  ],
-                                ),
-
-                                const SizedBox(height: 22),
-
-                                // Header Section: Pantau Laporan Aktif
-                                Row(
-                                  mainAxisAlignment:
-                                      MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Text(
-                                      'Pantau Laporan Aktif',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 15.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: const Color(0xFF0A0D14),
-                                      ),
-                                    ),
-                                    GestureDetector(
-                                      onTap: _onViewAllReportsPressed,
-                                      child: Text(
-                                        'Lihat Semua',
-                                        style: GoogleFonts.plusJakartaSans(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.primaryBlue,
+                                        GestureDetector(
+                                          onTap: () =>
+                                              _onViewAllReportsPressed(context),
+                                          child: Text(
+                                            'Total ${reports.length} Laporan',
+                                            style: GoogleFonts.plusJakartaSans(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.primaryBlue,
+                                            ),
+                                          ),
                                         ),
-                                      ),
+                                      ],
                                     ),
+
+                                    const SizedBox(height: 12),
+
+                                    // 3 Kartu Ringkasan Status
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: _SummaryStatusCard(
+                                            badgeText: 'Menunggu',
+                                            badgeBgColor:
+                                                const Color(0xFFFEF3C7),
+                                            badgeTextColor:
+                                                const Color(0xFFA16207),
+                                            count: '$menunggu',
+                                            subtitle: 'Belum verifikasi',
+                                            onTap: () =>
+                                                _onViewAllReportsPressed(
+                                                  context),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: _SummaryStatusCard(
+                                            badgeText: 'Diproses',
+                                            badgeBgColor:
+                                                const Color(0xFFDCFCE7),
+                                            badgeTextColor:
+                                                const Color(0xFF15803D),
+                                            count: '$diproses',
+                                            subtitle: 'Sedang jalan',
+                                            onTap: () =>
+                                                _onViewAllReportsPressed(
+                                                  context),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: _SummaryStatusCard(
+                                            badgeText: 'Selesai',
+                                            badgeBgColor:
+                                                const Color(0xFFDBEAFE),
+                                            badgeTextColor:
+                                                const Color(0xFF1D4ED8),
+                                            count: '$selesai',
+                                            subtitle: 'Telah diperbaiki',
+                                            onTap: () =>
+                                                _onViewAllReportsPressed(
+                                                  context),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+
+                                    const SizedBox(height: 22),
+
+                                    // Header Section: Pantau Laporan Aktif
+                                    Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          'Pantau Laporan Aktif',
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 15.5,
+                                            fontWeight: FontWeight.w800,
+                                            color: const Color(0xFF0A0D14),
+                                          ),
+                                        ),
+                                        GestureDetector(
+                                          onTap: () =>
+                                              _onViewAllReportsPressed(context),
+                                          child: Text(
+                                            'Lihat Semua',
+                                            style: GoogleFonts.plusJakartaSans(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.primaryBlue,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+
+                                    const SizedBox(height: 12),
+
+                                    if (snapshot.connectionState ==
+                                        ConnectionState.waiting)
+                                      const Center(
+                                        child: Padding(
+                                          padding: EdgeInsets.all(24),
+                                          child: CircularProgressIndicator(),
+                                        ),
+                                      )
+
+                                    else if (snapshot.hasError)
+                                      Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.all(20),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.white,
+                                          borderRadius:
+                                              BorderRadius.circular(18),
+                                          border: Border.all(
+                                            color: const Color(0xFFFECACA),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          'Gagal memuat laporan. Periksa koneksi internetmu.',
+                                          textAlign: TextAlign.center,
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 13,
+                                            color: AppColors.statusRejectedText,
+                                          ),
+                                        ),
+                                      )
+
+                                    else if (activeReports.isEmpty)
+                                      Container(
+                                        width: double.infinity,
+                                        padding: const EdgeInsets.all(20),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.white,
+                                          borderRadius:
+                                              BorderRadius.circular(18),
+                                          border: Border.all(
+                                              color: const Color(0xFFE8EEF6)),
+                                        ),
+                                        child: Text(
+                                          'Belum ada laporan aktif saat ini.',
+                                          textAlign: TextAlign.center,
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 13,
+                                            color: AppColors.textSecondary,
+                                          ),
+                                        ),
+                                      )
+                                    else
+                                      ...activeReports.take(3).map((report) {
+                                        final prog =
+                                            _progressFromStatus(report.status);
+                                        final shortId = report.id.length > 8
+                                            ? report.id
+                                                .substring(0, 8)
+                                                .toUpperCase()
+                                            : report.id.toUpperCase();
+                                        final latestNote = report
+                                                .riwayatStatus.isNotEmpty
+                                            ? report.riwayatStatus.last.catatan
+                                            : report.deskripsi;
+
+                                        return Padding(
+                                          padding:
+                                              const EdgeInsets.only(bottom: 12),
+                                          child: GestureDetector(
+                                            onTap: () {
+                                              Navigator.of(context).push(
+                                                MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      DetailLaporanScreen(
+                                                    reportId: report.id,
+                                                    initialReport: report,
+                                                    userRole: UserRole.pelapor,
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                            child: _ActiveReportCard(
+                                              ticketId: '#$shortId',
+                                              statusText:
+                                                report.isAwaitingConfirmation
+                                                    ? 'Perlu Konfirmasi'
+                                                    : report.status.label,
+                                              title: report.assetNama,
+                                              location: report.assetLokasi,
+                                              stageText:
+                                                  report.isAwaitingConfirmation
+                                                      ? 'Tahap 5/5: Selesai — Menunggu konfirmasimu'
+                                                      : prog.stageText,
+                                              progressPercent: prog.percent,
+                                              completedSegments: prog.step,
+                                              totalSegments: 5,
+                                              feedbackText: latestNote,
+                                              fotoSebelum: report.fotoSebelum,
+                                            ),
+                                          ),
+                                        );
+                                      }),
                                   ],
                                 ),
-
-                                const SizedBox(height: 12),
-
-                                // Kartu Laporan Aktif
-                                const _ActiveReportCard(
-                                  ticketId: '#SNF-2026-089',
-                                  statusText: 'Sedang Diperbaiki',
-                                  title: 'AC Ruang Kelas D-104 Bocor',
-                                  location:
-                                      'Fakultas Ilmu Komputer dan Teknologi Informasi • Lantai 1 (R. D-104)',
-                                  stageText:
-                                      'Tahap 4/5: Teknisi sedang memperbaiki',
-                                  progressPercent: '80%',
-                                  completedSegments: 4,
-                                  totalSegments: 5,
-                                  feedbackText:
-                                      'Teknisi sedang memperbaiki pipa pembuangan AC di Ruang D-104.',
-                                ),
-                              ],
-                            ),
+                              );
+                            },
                           ),
                         ),
                       ],
@@ -366,22 +621,6 @@ class _PelaporHomeScreenState extends State<PelaporHomeScreen> {
           ],
         ),
 
-        // 3. Bottom Navigation Bar + Tombol Kamera Melayang
-        bottomNavigationBar: _PelaporBottomNavBar(
-          selectedIndex: _selectedNavIndex,
-          onItemTapped: (index) {
-            if (index == 1) {
-              Navigator.pushNamed(context, '/riwayat-laporan');
-            } else if (index == 3) {
-              Navigator.pushNamed(context, '/profile');
-            } else {
-              setState(() {
-                _selectedNavIndex = index;
-              });
-            }
-          },
-          onCameraPressed: _onCreateReportPressed,
-        ),
       ),
     );
   }
@@ -394,6 +633,8 @@ class _SummaryStatusCard extends StatelessWidget {
   final Color badgeTextColor;
   final String count;
   final String subtitle;
+  final VoidCallback? onTap;
+
 
   const _SummaryStatusCard({
     required this.badgeText,
@@ -401,65 +642,74 @@ class _SummaryStatusCard extends StatelessWidget {
     required this.badgeTextColor,
     required this.count,
     required this.subtitle,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFEBF0F7), width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-            decoration: BoxDecoration(
-              color: badgeBgColor,
-              borderRadius: BorderRadius.circular(20),
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFEBF0F7), width: 1),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
-            child: Text(
-              badgeText,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: badgeTextColor,
+          ],
+        ),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(
+                color: badgeBgColor,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  badgeText,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: badgeTextColor,
+                  ),
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            count,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: const Color(0xFF0A0D14),
-            ),
-          ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              maxLines: 1,
+            const SizedBox(height: 10),
+            Text(
+              count,
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 10.5,
-                fontWeight: FontWeight.w500,
-                color: const Color(0xFF7B8798),
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFF0A0D14),
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w500,
+                  color: const Color(0xFF7B8798),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -476,6 +726,7 @@ class _ActiveReportCard extends StatelessWidget {
   final int completedSegments;
   final int totalSegments;
   final String feedbackText;
+  final String fotoSebelum;
 
   const _ActiveReportCard({
     required this.ticketId,
@@ -487,6 +738,7 @@ class _ActiveReportCard extends StatelessWidget {
     required this.completedSegments,
     required this.totalSegments,
     required this.feedbackText,
+    required this.fotoSebelum,
   });
 
   @override
@@ -512,17 +764,42 @@ class _ActiveReportCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Kotak Ikon AC
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF3F7FF),
-                  borderRadius: BorderRadius.circular(13),
-                  border: Border.all(color: const Color(0xFFDCE7FA)),
-                ),
-                alignment: Alignment.center,
-                child: const _AcFacilityIcon(),
+              // Foto Sebelum Kerusakan
+              Builder(
+                builder: (_) {
+                  final photoBytes =
+                      StorageService.instance.base64ToBytes(fotoSebelum);
+                  return ClipRRect(
+                    borderRadius: BorderRadius.circular(13),
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF3F7FF),
+                        borderRadius: BorderRadius.circular(13),
+                        border: Border.all(color: const Color(0xFFDCE7FA)),
+                      ),
+                      alignment: Alignment.center,
+                      child: photoBytes != null
+                          ? Image.memory(
+                              photoBytes,
+                              width: 48,
+                              height: 48,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.broken_image_outlined,
+                                color: AppColors.primaryBlue,
+                                size: 22,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.image_outlined,
+                              color: AppColors.primaryBlue,
+                              size: 22,
+                            ),
+                    ),
+                  );
+                },
               ),
               const SizedBox(width: 12),
 
@@ -710,208 +987,6 @@ class _ActiveReportCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Ikon AC Split untuk kartu laporan aktif
-class _AcFacilityIcon extends StatelessWidget {
-  const _AcFacilityIcon();
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      size: const Size(24, 24),
-      painter: _AcIconPainter(),
-    );
-  }
-}
-
-class _AcIconPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.primaryBlue
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.7
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-
-    // Bodi unit AC atas
-    final bodyRect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(2, 4, size.width - 4, 10),
-      const Radius.circular(3),
-    );
-    canvas.drawRRect(bodyRect, paint);
-
-    // Garis kisi ventilasi
-    canvas.drawLine(
-      const Offset(5, 11),
-      Offset(size.width - 5, 11),
-      paint,
-    );
-
-    // 3 gelombang hembusan udara di bawah AC
-    for (final x in [7.5, 12.0, 16.5]) {
-      final wavePath = Path()
-        ..moveTo(x, 16)
-        ..quadraticBezierTo(x - 1.5, 18, x, 20);
-      canvas.drawPath(wavePath, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-/// Bottom Navigation Bar dengan Tombol Kamera Bulat di Tengah
-class _PelaporBottomNavBar extends StatelessWidget {
-  final int selectedIndex;
-  final ValueChanged<int> onItemTapped;
-  final VoidCallback onCameraPressed;
-
-  const _PelaporBottomNavBar({
-    required this.selectedIndex,
-    required this.onItemTapped,
-    required this.onCameraPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final bottomPadding = MediaQuery.of(context).padding.bottom;
-
-    return SizedBox(
-      height: 78 + bottomPadding,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.bottomCenter,
-        children: [
-          // Bar Putih Utama
-          Container(
-            height: 64 + bottomPadding,
-            padding: EdgeInsets.only(bottom: bottomPadding),
-            decoration: BoxDecoration(
-              color: AppColors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF0F172A).withValues(alpha: 0.06),
-                  blurRadius: 16,
-                  offset: const Offset(0, -4),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _NavBarItem(
-                  icon: Icons.home_rounded,
-                  label: 'Beranda',
-                  isSelected: selectedIndex == 0,
-                  onTap: () => onItemTapped(0),
-                ),
-                _NavBarItem(
-                  icon: Icons.assignment_outlined,
-                  label: 'Riwayat',
-                  isSelected: selectedIndex == 1,
-                  onTap: () => onItemTapped(1),
-                ),
-                const SizedBox(width: 64), // Ruang untuk tombol kamera tengah
-                _NavBarItem(
-                  icon: Icons.notifications_none_rounded,
-                  label: 'Notifikasi',
-                  isSelected: selectedIndex == 2,
-                  onTap: () => onItemTapped(2),
-                ),
-                _NavBarItem(
-                  icon: Icons.person_outline_rounded,
-                  label: 'Profil',
-                  isSelected: selectedIndex == 3,
-                  onTap: () => onItemTapped(3),
-                ),
-              ],
-            ),
-          ),
-
-          // Tombol Kamera Bulat Biru dengan Border Kuning di Tengah
-          Positioned(
-            top: 0,
-            child: Material(
-              color: Colors.transparent,
-              shape: const CircleBorder(),
-              child: InkWell(
-                onTap: onCameraPressed,
-                customBorder: const CircleBorder(),
-                child: Container(
-                  width: 58,
-                  height: 58,
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryBlue,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: const Color(0xFFFFB800),
-                      width: 2.2,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primaryBlue.withValues(alpha: 0.30),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.camera_alt_outlined,
-                    color: AppColors.white,
-                    size: 26,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NavBarItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _NavBarItem({
-    required this.icon,
-    required this.label,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = isSelected ? AppColors.primaryBlue : const Color(0xFF8A94A6);
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: color, size: 23),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: color,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

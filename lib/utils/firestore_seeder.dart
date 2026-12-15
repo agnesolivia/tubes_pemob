@@ -663,6 +663,25 @@ class FirestoreSeeder {
       final role = data['role'] as String? ?? '';
       final nama = (data['nama'] as String? ?? '').trim();
 
+      // =====================================================================
+      // [CUSTOM OVERRIDE SEMENTARA] Assign tugas teknisi ke akun tertentu.
+      // Komentari atau hapus blok ini untuk kembali ke setelan awal
+      // (otomatis assign ke akun `role == 'teknisi'` pertama yang ditemukan).
+      // =====================================================================
+      final email = (data['email'] as String? ?? '').trim().toLowerCase();
+      if (email == 'limrichard119@gmail.com') {
+        teknisiId = doc.id;
+        if (nama.isNotEmpty) teknisiNama = nama;
+        if (role == 'admin') {
+          adminIds.add(doc.id);
+          if (nama.isNotEmpty && adminNama == 'Admin SnaFix') {
+            adminNama = nama;
+          }
+        }
+        continue;
+      }
+      // =====================================================================
+
       if (role == 'admin') {
         adminIds.add(doc.id);
         if (nama.isNotEmpty && adminNama == 'Admin SnaFix') {

@@ -22,6 +22,7 @@ class HistoryAssetScreen extends StatefulWidget {
   /// ID laporan asal jika halaman ini dibuka dari `DetailLaporanScreen`.
   /// Mengetuk laporan yang sama akan langsung `pop()` agar tidak menumpuk duplikat.
   final String? sourceReportId;
+  final bool fromCreateReport;
 
   const HistoryAssetScreen({
     super.key,
@@ -31,6 +32,7 @@ class HistoryAssetScreen extends StatefulWidget {
     this.fallbackLokasi,
     this.userRole = UserRole.pelapor,
     this.sourceReportId,
+    this.fromCreateReport = false,
   });
 
   @override
@@ -172,10 +174,17 @@ class _HistoryAssetScreenState extends State<HistoryAssetScreen> {
   }
 
   void _openFormPengaduan(AssetModel asset) {
+    if (widget.fromCreateReport) {
+      Navigator.pop(context);
+      return;
+    }
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => CreateReportScreen(selectedAsset: asset),
+        builder: (_) => CreateReportScreen(
+          selectedAsset: asset,
+          fromAssetHistory: true,
+        ),
       ),
     );
   }

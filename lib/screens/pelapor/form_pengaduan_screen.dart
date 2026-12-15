@@ -16,8 +16,13 @@ import 'package:tubes_pemob/screens/shared/history_aset_screen.dart';
 
 class CreateReportScreen extends StatefulWidget {
   final AssetModel? selectedAsset;
+  final bool fromAssetHistory;
 
-  const CreateReportScreen({super.key, this.selectedAsset});
+  const CreateReportScreen({
+    super.key, 
+    this.selectedAsset,
+    this.fromAssetHistory = false,
+  });
 
   @override
   State<CreateReportScreen> createState() => _CreateReportScreenState();
@@ -579,6 +584,10 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
   void _openSelectedAssetHistory() {
     final asset = _selectedAsset;
     if (asset == null) return;
+    if (widget.fromAssetHistory && asset.id == widget.selectedAsset?.id) {
+      Navigator.of(context).pop();
+      return;
+    }
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => HistoryAssetScreen(
@@ -587,6 +596,7 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
           fallbackNama: asset.nama,
           fallbackLokasi: asset.lokasiLengkap,
           userRole: UserRole.pelapor,
+          fromCreateReport: true,
         ),
       ),
     );

@@ -16,11 +16,21 @@ class PelaporMainScreen extends StatefulWidget {
 
 class _PelaporMainScreenState extends State<PelaporMainScreen> {
   int _selectedIndex = 0;
+  int _historyFilterIndex = 0;
+  int _historyFilterVersion = 0;
 
   void _onTabSelected(int index) {
     if (_selectedIndex == index) return;
     setState(() {
       _selectedIndex = index;
+    });
+  }
+
+  void _openHistoryWithFilter(int filterIndex) {
+    setState(() {
+      _historyFilterIndex = filterIndex;
+      _historyFilterVersion++;
+      _selectedIndex = 1;
     });
   }
 
@@ -39,8 +49,15 @@ class _PelaporMainScreenState extends State<PelaporMainScreen> {
       body: IndexedStack(
         index: _selectedIndex,
         children: [
-          PelaporHomeScreen(onSwitchTab: _onTabSelected),
-          RiwayatLaporanPage(onBackToHome: () => _onTabSelected(0)),
+          PelaporHomeScreen(
+            onSwitchTab: _onTabSelected,
+            onOpenHistoryFilter: _openHistoryWithFilter,
+          ),
+          RiwayatLaporanPage(
+            onBackToHome: () => _onTabSelected(0),
+            initialFilterIndex: _historyFilterIndex,
+            filterRequestVersion: _historyFilterVersion,
+          ),
           const NotificationScreen(userRole: UserRole.pelapor),
           const ProfileScreen(),
         ],

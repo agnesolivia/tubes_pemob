@@ -24,8 +24,15 @@ class HistoryColors {
 
 class RiwayatLaporanPage extends StatefulWidget {
   final VoidCallback? onBackToHome;
+  final int initialFilterIndex;
+  final int filterRequestVersion;
 
-  const RiwayatLaporanPage({super.key, this.onBackToHome});
+  const RiwayatLaporanPage({
+    super.key,
+    this.onBackToHome,
+    this.initialFilterIndex = 0,
+    this.filterRequestVersion = 0,
+  });
 
   @override
   State<RiwayatLaporanPage> createState() => _RiwayatLaporanPageState();
@@ -34,7 +41,13 @@ class RiwayatLaporanPage extends StatefulWidget {
 class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
   final _searchController = TextEditingController();
 
-  final _filters = const ['Semua', 'Diproses', 'Selesai', 'Ditolak'];
+  final _filters = const [
+    'Semua', 
+    'Menunggu',
+    'Diproses', 
+    'Selesai', 
+    'Ditolak'
+  ];
 
   int _filterIndex = 0;
   String _query = '';
@@ -48,6 +61,15 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
     _reportsStream = uid == null
         ? null
         : ReportService.instance.streamReportsByPelapor(uid);
+    _filterIndex = widget.initialFilterIndex;
+  }
+
+  @override
+  void didUpdateWidget(covariant RiwayatLaporanPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.filterRequestVersion != oldWidget.filterRequestVersion) {
+      _filterIndex = widget.initialFilterIndex;
+    }
   }
 
   @override
@@ -61,13 +83,13 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
   List<ReportModel> _filterReports(List<ReportModel> reports) {
     return reports.where((report) {
       final cocokFilter = switch (_filterIndex) {
-        1 =>
-          report.status == ReportStatus.reported ||
-              report.status == ReportStatus.verified ||
+        1 => report.status == ReportStatus.reported,
+        2 =>
+          report.status == ReportStatus.verified ||
               report.status == ReportStatus.assigned ||
               report.status == ReportStatus.inProgress,
-        2 => report.status == ReportStatus.resolved,
-        3 => report.status == ReportStatus.rejected,
+        3 => report.status == ReportStatus.resolved,
+        4 => report.status == ReportStatus.rejected,
         _ => true,
       };
 

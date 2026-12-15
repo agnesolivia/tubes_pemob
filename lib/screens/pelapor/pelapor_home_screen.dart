@@ -14,10 +14,12 @@ import 'package:tubes_pemob/widgets/status_badge.dart';
 
 class PelaporHomeScreen extends StatefulWidget {
   final ValueChanged<int>? onSwitchTab;
+  final ValueChanged<int>? onOpenHistoryFilter;
 
   const PelaporHomeScreen({
     super.key,
     this.onSwitchTab,
+    this.onOpenHistoryFilter,
   });
 
   @override
@@ -50,6 +52,14 @@ class _PelaporHomeScreenState extends State<PelaporHomeScreen> {
       return;
     }
     Navigator.pushNamed(context, '/riwayat-laporan');
+  }
+
+  void _openHistoryFilter(BuildContext context, int filterIndex) {
+    if (widget.onOpenHistoryFilter != null) {
+      widget.onOpenHistoryFilter!(filterIndex);
+      return;
+    }
+    _onViewAllReportsPressed(context);
   }
 
   void _openProfileScreen(BuildContext context) {
@@ -360,7 +370,7 @@ class _PelaporHomeScreenState extends State<PelaporHomeScreen> {
                   ),
                 ),
                 GestureDetector(
-                  onTap: () => _onViewAllReportsPressed(context),
+                  onTap: () => _openHistoryFilter(context, 0),
                   child: Text(
                     'Total ${reports.length} Laporan',
                     style: GoogleFonts.plusJakartaSans(
@@ -385,7 +395,7 @@ class _PelaporHomeScreenState extends State<PelaporHomeScreen> {
                     badgeTextColor: const Color(0xFFA16207),
                     count: '$menunggu',
                     subtitle: 'Belum verifikasi',
-                    onTap: () => _onViewAllReportsPressed(context),
+                    onTap: () => _openHistoryFilter(context, 1),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -396,7 +406,7 @@ class _PelaporHomeScreenState extends State<PelaporHomeScreen> {
                     badgeTextColor: const Color(0xFF15803D),
                     count: '$diproses',
                     subtitle: 'Sedang jalan',
-                    onTap: () => _onViewAllReportsPressed(context),
+                    onTap: () => _openHistoryFilter(context, 2),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -407,7 +417,7 @@ class _PelaporHomeScreenState extends State<PelaporHomeScreen> {
                     badgeTextColor: const Color(0xFF1D4ED8),
                     count: '$selesai',
                     subtitle: 'Telah diperbaiki',
-                    onTap: () => _onViewAllReportsPressed(context),
+                    onTap: () => _openHistoryFilter(context, 3),
                   ),
                 ),
               ],
@@ -428,7 +438,7 @@ class _PelaporHomeScreenState extends State<PelaporHomeScreen> {
                   ),
                 ),
                 GestureDetector(
-                  onTap: () => _onViewAllReportsPressed(context),
+                  onTap: () => _openHistoryFilter(context, 0),
                   child: Text(
                     'Lihat Semua',
                     style: GoogleFonts.plusJakartaSans(

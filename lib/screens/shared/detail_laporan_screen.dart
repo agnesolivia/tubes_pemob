@@ -166,6 +166,7 @@ class _DetailLaporanScreenState extends State<DetailLaporanScreen> {
     required String? assetId,
     required String assetNama,
     required String assetLokasi,
+    required String sourceReportId,
   }) {
     if (widget.fromAssetHistory) {
       Navigator.pop(context);
@@ -184,6 +185,7 @@ class _DetailLaporanScreenState extends State<DetailLaporanScreen> {
           fallbackNama: assetNama,
           fallbackLokasi: assetLokasi,
           userRole: widget.userRole,
+          sourceReportId: sourceReportId,
         ),
       ),
     );
@@ -1093,6 +1095,7 @@ class _DetailLaporanScreenState extends State<DetailLaporanScreen> {
         assetId: report.assetId,
         assetNama: report.assetNama,
         assetLokasi: report.assetLokasi,
+        sourceReportId: report.id,
       ),
       borderRadius: BorderRadius.circular(15),
       child: Container(

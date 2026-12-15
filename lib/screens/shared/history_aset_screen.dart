@@ -19,6 +19,10 @@ class HistoryAssetScreen extends StatefulWidget {
   final String? fallbackLokasi;
   final UserRole userRole;
 
+  /// ID laporan asal jika halaman ini dibuka dari `DetailLaporanScreen`.
+  /// Mengetuk laporan yang sama akan langsung `pop()` agar tidak menumpuk duplikat.
+  final String? sourceReportId;
+
   const HistoryAssetScreen({
     super.key,
     required this.assetId,
@@ -26,6 +30,7 @@ class HistoryAssetScreen extends StatefulWidget {
     this.fallbackNama,
     this.fallbackLokasi,
     this.userRole = UserRole.pelapor,
+    this.sourceReportId,
   });
 
   @override
@@ -47,7 +52,9 @@ class _HistoryAssetScreenState extends State<HistoryAssetScreen> {
     if (_isRegisteredAsset) {
       final cleanAssetId = widget.assetId!.trim();
       _assetFuture = AssetService.instance.getAssetById(cleanAssetId);
-      _reportsStream = ReportService.instance.streamReportsByAsset(cleanAssetId);
+      _reportsStream = ReportService.instance.streamReportsByAsset(
+        cleanAssetId,
+      );
     }
   }
 
@@ -146,6 +153,11 @@ class _HistoryAssetScreenState extends State<HistoryAssetScreen> {
   }
 
   void _openReportDetail(ReportModel report) {
+    if (widget.sourceReportId != null && report.id == widget.sourceReportId) {
+      Navigator.pop(context);
+      return;
+    }
+
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -185,6 +197,10 @@ class _HistoryAssetScreenState extends State<HistoryAssetScreen> {
         final isAssetLoading =
             assetSnapshot.connectionState == ConnectionState.waiting &&
             resolvedAsset == null;
+        final bottomBar = _buildBottomBar(
+          resolvedAsset,
+          isAssetLoading: isAssetLoading,
+        );
 
         return _buildScaffold(
           body: StreamBuilder<List<ReportModel>>(
@@ -213,13 +229,11 @@ class _HistoryAssetScreenState extends State<HistoryAssetScreen> {
                 asset: resolvedAsset,
                 reports: reports,
                 isReportsLoading: isReportsLoading,
+                hasBottomBar: bottomBar != null,
               );
             },
           ),
-          bottomNavigationBar: _buildBottomBar(
-            resolvedAsset,
-            isAssetLoading: isAssetLoading,
-          ),
+          bottomNavigationBar: bottomBar,
         );
       },
     );
@@ -265,16 +279,18 @@ class _HistoryAssetScreenState extends State<HistoryAssetScreen> {
     required AssetModel? asset,
     required List<ReportModel> reports,
     required bool isReportsLoading,
+    required bool hasBottomBar,
   }) {
     final activeCount = reports.where((r) => r.isActive).length;
     final resolvedCount =
         reports.where((r) => r.status == ReportStatus.resolved).length;
     final hasActiveReport = activeCount > 0;
     final visibleReports = _applyFilter(reports);
+    final bottomInset = hasBottomBar ? 0.0 : MediaQuery.paddingOf(context).bottom;
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
+      padding: EdgeInsets.fromLTRB(18, 18, 18, 28 + bottomInset),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -877,10 +893,11 @@ class _HistoryAssetScreenState extends State<HistoryAssetScreen> {
   Widget _buildUnregisteredBody() {
     final displayNama = _resolveNama(null);
     final displayLokasi = _resolveLokasi(null);
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 28),
+      padding: EdgeInsets.fromLTRB(18, 18, 18, 28 + bottomInset),
       child: Column(
         children: [
           // Kartu Info Fasilitas Fallback

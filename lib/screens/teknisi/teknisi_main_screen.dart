@@ -117,7 +117,7 @@ class _TeknisiMainScreenState extends State<TeknisiMainScreen> {
                     reports: reports,
                     onViewAllTasksPressed: () => _openTasksWithStatus(null),
                     onOpenTasksWithStatus: _openTasksWithStatus,
-                    onNotificationPressed: () => _onTabSelected(2),
+                    onProfilePressed: () => _onTabSelected(3),
                   ),
                   DaftarTugasScreen(
                     currentUserUid: _uid,

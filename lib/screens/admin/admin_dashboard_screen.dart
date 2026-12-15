@@ -9,8 +9,8 @@ import 'package:tubes_pemob/screens/admin/kelola_laporan_screen.dart';
 import 'package:tubes_pemob/screens/admin/kelola_teknisi_screen.dart';
 import 'package:tubes_pemob/screens/admin/widgets/dashboard_hero_illustration.dart';
 import 'package:tubes_pemob/screens/shared/detail_laporan_screen.dart';
-import 'package:tubes_pemob/services/auth_service.dart';
 import 'package:tubes_pemob/services/report_service.dart';
+import 'package:tubes_pemob/widgets/home_profile_avatar.dart';
 import 'package:tubes_pemob/widgets/report_card.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
@@ -35,16 +35,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   static const Color _greenSuccess = Color(0xFF15803D);
 
   late final Stream<List<ReportModel>> _reportsStream;
-  Stream<UserModel?>? _userStream;
 
   @override
   void initState() {
     super.initState();
     _reportsStream = ReportService.instance.streamAllReports();
-    final uid = AuthService.instance.currentUser?.uid;
-    if (uid != null && uid.isNotEmpty) {
-      _userStream = AuthService.instance.streamUserData(uid);
-    }
   }
 
   void _onManageAssetsPressed() {
@@ -212,83 +207,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               ),
             ),
           ),
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  border: Border.all(
-                    color: AppColors.white.withValues(alpha: 0.45),
-                  ),
-                  borderRadius: BorderRadius.circular(25),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.verified_user_rounded,
-                      size: 15,
-                      color: AppColors.white,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Admin',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.white,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              GestureDetector(
-                onTap: _onProfilePressed,
-                child: Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    color: _royalBlue,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.white.withValues(alpha: 0.4),
-                      width: 1.5,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.12),
-                        blurRadius: 8,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  alignment: Alignment.center,
-                  child: StreamBuilder<UserModel?>(
-                    stream: _userStream,
-                    builder: (context, snapshot) {
-                      final nama =
-                          snapshot.data?.nama ??
-                          AuthService.instance.currentUser?.displayName ??
-                          'A';
-                      final initial = nama.trim().isEmpty
-                          ? 'A'
-                          : nama.trim()[0].toUpperCase();
-                      return Text(
-                        initial,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.white,
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ],
+          HomeProfileAvatar(
+            onTap: _onProfilePressed,
+            backgroundColor: _royalBlue,
+            fallbackInitial: 'A',
           ),
         ],
       ),
@@ -298,7 +220,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   SliverToBoxAdapter _buildHeroSection(Size size) {
     return SliverToBoxAdapter(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 12, 20, 22),
+        padding: const EdgeInsets.fromLTRB(24, 10, 20, 22),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -307,33 +229,24 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Container(
-                    width: 42,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF60A5FA),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
                   Text(
                     'Dashboard\nPantauan',
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 29,
+                      fontSize: 26,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
-                      height: 1.15,
-                      letterSpacing: -0.7,
+                      height: 1.18,
+                      letterSpacing: -0.5,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
                   Text(
-                    'Pantau laporan dan penanganan fasilitas kampus.',
+                    'Kelola laporan, SLA, dan fasilitas kampus.',
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: Colors.white.withValues(alpha: 0.85),
-                      height: 1.5,
+                      color: Colors.white.withValues(alpha: 0.88),
+                      height: 1.45,
                     ),
                   ),
                 ],
@@ -356,7 +269,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
       decoration: const BoxDecoration(
         color: Color(0xFFFAFBFD),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         border: Border(bottom: BorderSide(color: Color(0xFFEEF2F7))),
       ),
       child: Row(

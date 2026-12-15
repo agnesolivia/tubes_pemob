@@ -8,6 +8,7 @@ import 'package:tubes_pemob/models/user_model.dart';
 import 'package:tubes_pemob/screens/shared/detail_laporan_screen.dart';
 import 'package:tubes_pemob/screens/teknisi/daftar_tugas_screen.dart';
 import 'package:tubes_pemob/screens/teknisi/widgets/teknisi_home_components.dart';
+import 'package:tubes_pemob/widgets/home_profile_avatar.dart';
 import 'package:tubes_pemob/widgets/report_card.dart';
 
 class TeknisiHomeScreen extends StatefulWidget {
@@ -15,7 +16,7 @@ class TeknisiHomeScreen extends StatefulWidget {
   final String technicianName;
   final List<ReportModel> reports;
 
-  final VoidCallback? onNotificationPressed;
+  final VoidCallback? onProfilePressed;
   final VoidCallback? onViewAllTasksPressed;
   final ValueChanged<ReportStatus?>? onOpenTasksWithStatus;
   final ValueChanged<ReportModel>? onReportPressed;
@@ -23,9 +24,9 @@ class TeknisiHomeScreen extends StatefulWidget {
   const TeknisiHomeScreen({
     super.key,
     required this.currentUserUid,
-    required this.technicianName,
+    this.technicianName = '',
     this.reports = const [],
-    this.onNotificationPressed,
+    this.onProfilePressed,
     this.onViewAllTasksPressed,
     this.onOpenTasksWithStatus,
     this.onReportPressed,
@@ -99,11 +100,11 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
     );
   }
 
-  void _onNotificationPressed() {
-    if (widget.onNotificationPressed != null) {
-      widget.onNotificationPressed!();
+  void _onProfilePressed() {
+    if (widget.onProfilePressed != null) {
+      widget.onProfilePressed!();
     } else {
-      _showMessage('Halaman notifikasi belum dihubungkan.');
+      _showMessage('Halaman profil belum dihubungkan.');
     }
   }
 
@@ -145,6 +146,8 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final size = MediaQuery.of(context).size;
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: Colors.transparent,
@@ -168,28 +171,25 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
               ),
             ),
 
-            // MAIN CONTENT
-            Column(
-              children: [
-                SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(22, 12, 22, 22),
-                    child: _buildHeader(),
-                  ),
-                ),
-                Expanded(
+            // MAIN CONTENT (Pinned AppBar + Collapsible Hero + Sheet)
+            CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: BouncingScrollPhysics(),
+              ),
+              slivers: [
+                _buildPinnedAppBar(size),
+                _buildHeroSection(),
+                SliverFillRemaining(
+                  hasScrollBody: false,
                   child: Container(
                     width: double.infinity,
                     decoration: const BoxDecoration(
                       color: Color(0xFFF0FDFA),
-                      borderRadius: BorderRadius.only(
-                        topLeft: Radius.circular(32),
-                        topRight: Radius.circular(32),
+                      borderRadius: BorderRadius.vertical(
+                        top: Radius.circular(28),
                       ),
                     ),
-                    child: SingleChildScrollView(
-                      physics: const BouncingScrollPhysics(),
+                    child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 22, 20, 115),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -210,58 +210,48 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
     );
   }
 
-  Widget _buildHeader() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Image.asset(
-              'assets/images/snafix_logo.png',
-              width: 125,
-              height: 40,
-              fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) {
-                return Text(
-                  'SnaFix',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.white,
-                  ),
-                );
-              },
-            ),
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                IconButton(
-                  onPressed: _onNotificationPressed,
-                  icon: const Icon(
-                    Icons.notifications_none_rounded,
-                    color: AppColors.white,
-                    size: 29,
-                  ),
+  SliverAppBar _buildPinnedAppBar(Size size) {
+    return SliverAppBar(
+      pinned: true,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      backgroundColor: _tealPrimary,
+      automaticallyImplyLeading: false,
+      toolbarHeight: 64,
+      titleSpacing: 22,
+      title: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Image.asset(
+            'assets/images/snafix_logo.png',
+            width: size.width * 0.28,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) {
+              return Text(
+                'SnaFix',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.white,
                 ),
-                Positioned(
-                  right: 10,
-                  top: 10,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFFF4D55),
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        Row(
+              );
+            },
+          ),
+          HomeProfileAvatar(
+            onTap: _onProfilePressed,
+            backgroundColor: const Color(0xFF0D9488),
+            fallbackInitial: 'T',
+          ),
+        ],
+      ),
+    );
+  }
+
+  SliverToBoxAdapter _buildHeroSection() {
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 10, 20, 22),
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
@@ -269,23 +259,23 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Halo, ${widget.technicianName}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                    'Tugas\nPerbaikan',
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 23,
+                      fontSize: 26,
                       fontWeight: FontWeight.w800,
                       color: AppColors.white,
-                      height: 1.3,
+                      height: 1.18,
+                      letterSpacing: -0.5,
                     ),
                   ),
-                  const SizedBox(height: 7),
+                  const SizedBox(height: 10),
                   Text(
-                    'Teknisi - Fasilitas Kampus USU',
+                    'Cek prioritas, perbaiki, dan laporkan hasilnya.',
                     style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12.5,
+                      fontSize: 13,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.white.withValues(alpha: 0.9),
+                      color: AppColors.white.withValues(alpha: 0.88),
+                      height: 1.45,
                     ),
                   ),
                 ],
@@ -295,7 +285,7 @@ class _TeknisiHomeScreenState extends State<TeknisiHomeScreen> {
             const TeknisiHeaderIllustration(),
           ],
         ),
-      ],
+      ),
     );
   }
 

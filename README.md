@@ -25,13 +25,14 @@ Aplikasi ini dirancang untuk membantu sivitas akademika melaporkan kerusakan fas
 
 * **Framework:** Flutter & Dart
 * **Backend & Database:** Firebase Authentication (Email & Google Sign-In) & Cloud Firestore
-* **Media & Utilitas:** Image Picker, Flutter Image Compress (Base64 Storage), Mobile Scanner, QR Flutter, Intl
+* **Notifikasi:** Flutter Local Notifications (Real-time *in-app* & *foreground banner*)
+* **Media & Utilitas:** Image Picker, Flutter Image Compress (Base64 Storage), Mobile Scanner, QR Flutter, Google Fonts
 
 ## 📚 Dokumentasi Teknis Tim
 
-Sebelum mulai mengerjakan fitur, seluruh anggota tim wajib membaca dua panduan berikut:
-* **[Struktur Folder & Aturan Kode (`FOLDER_STRUCTURE.md`)](./FOLDER_STRUCTURE.md)** — Penjelasan fungsi tiap folder, skema koleksi Firestore, dan aturan penamaan file.
-* **[Detail Alur Fitur & Checklist Tim (`ROLE_WORKFLOWS.md`)](./ROLE_WORKFLOWS.md)** — Rincian fungsionalitas per *role*, siklus status tiket (`reported` hingga `resolved`), serta pembagian tugas paralel.
+Sebelum mulai mengerjakan fitur atau melakukan *review*, seluruh anggota tim dapat merujuk ke dua panduan utama berikut:
+* **[Struktur Folder & Aturan Kode (`FOLDER_STRUCTURE.md`)](./FOLDER_STRUCTURE.md)** — Peta direktori `lib/`, skema koleksi Firestore, standar prefix QR Code, serta konvensi penamaan dan Git.
+* **[Detail Alur Fitur & Checklist Tim (`ROLE_WORKFLOWS.md`)](./ROLE_WORKFLOWS.md)** — Alur fungsional lintas *role*, siklus status tiket (`reported` hingga `resolved`), aturan SLA & *re-open*, serta *checklist* progres pengerjaan.
 
 ## 📁 Struktur Proyek (`lib/`)
 
@@ -39,14 +40,16 @@ Proyek ini menggunakan pola **Layer-First** dengan pemisahan halaman berdasarkan
 
 ```text
 lib/
-├── main.dart               # Entry point aplikasi & inisialisasi Firebase
-├── constants/              # Nilai tetap (palet warna, tema, ukuran, teks konstan)
-├── models/                 # Blueprint data & konversi Firestore (User, Asset, Report, Notification)
-├── services/               # Logika backend (Auth, Firestore CRUD/Stream, Kompresi Foto Base64)
-├── widgets/                # Komponen UI reusable yang dipakai di banyak halaman
-└── screens/                # Seluruh halaman aplikasi (Scaffold)
-    ├── auth/               # Halaman sebelum login (Splash, Login, Register, AuthWrapper)
-    ├── shared/             # Halaman lintas role (Detail Laporan, History Aset, Profil, Notifikasi)
-    ├── pelapor/            # Halaman khusus pelapor (Beranda, Scan QR, Form Pengaduan, Riwayat)
-    ├── admin/              # Halaman khusus pengelola (Dashboard SLA, Kelola Laporan, Aset & QR, Teknisi)
-    └── teknisi/            # Halaman khusus petugas lapangan (Beranda, Daftar Tugas, Selesaikan Tugas)
+├── main.dart               # Entry point aplikasi, inisialisasi Firebase & notifikasi lokal, & navigatorKey
+├── constants/              # Palet warna & konstanta global aplikasi
+├── models/                 # Blueprint objek data, enum, & konversi Firestore (User, Asset, Report, Notification)
+├── services/               # Komunikasi backend (Auth, Storage Base64, Asset, Report, & Notification)
+├── utils/                  # Utilitas bantu pengembangan & seeder data uji
+├── widgets/                # Komponen UI reusable lintas role (BottomNavbar, HomeProfileAvatar, ReportCard, ResolutionActionBar, StatusBadge)
+└── screens/                # Seluruh halaman penuh (Scaffold) & sub-widget per role
+    ├── auth/               # Login, Register, Verifikasi Email, & AuthWrapper
+    ├── shared/             # Scan QR Lintas Role, Detail Laporan, Riwayat Aset, Notifikasi, & Profil
+    ├── pelapor/            # Beranda, Form Pengaduan (QR/Manual), Riwayat Laporan, & aksi Pelapor
+    ├── admin/              # Dashboard Pantauan, Kelola Laporan, Kelola/Tambah/Detail Aset & QR, Kelola Teknisi, & aksi Admin
+    └── teknisi/            # Beranda, Daftar Tugas, Form Penyelesaian, & aksi Teknisi
+```

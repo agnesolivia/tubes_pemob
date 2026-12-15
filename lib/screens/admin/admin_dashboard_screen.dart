@@ -457,119 +457,56 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Widget _buildOverdueSection(List<ReportModel> overdueReports) {
     final visibleOverdue = overdueReports.take(3).toList();
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.warning_amber_rounded,
-                    size: 20,
-                    color: Color(0xFFDC2626),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Row(
+              children: [
+                const Icon(
+                  Icons.warning_amber_rounded,
+                  size: 20,
+                  color: Color(0xFFDC2626),
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  'Overdue SLA',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                    color: _navyPrimary,
                   ),
-                  const SizedBox(width: 7),
-                  Text(
-                    'Overdue SLA',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 15.5,
-                      fontWeight: FontWeight.w800,
-                      color: _navyPrimary,
+                ),
+                if (overdueReports.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.statusRejectedBg,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      '${overdueReports.length}',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: const Color(0xFFDC2626),
+                      ),
                     ),
                   ),
-                  if (overdueReports.isNotEmpty) ...[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 2.5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.statusRejectedBg,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        '${overdueReports.length}',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFFDC2626),
-                        ),
-                      ),
-                    ),
-                  ],
                 ],
-              ),
-              if (overdueReports.isNotEmpty)
-                GestureDetector(
-                  onTap: () => _openTickets(
-                    statusFilter: KelolaLaporanScreen.overdueStatusKey,
-                  ),
-                  child: Text(
-                    'Lihat Semua',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: _royalBlue,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (overdueReports.isEmpty)
-            const _EmptyStateCard(
-              icon: Icons.check_circle_outline_rounded,
-              title: 'Tidak ada tiket Overdue SLA',
-              description:
-                  'Seluruh tiket aktif masih berada dalam batas waktu SLA.',
-              iconColor: Color(0xFF16A36A),
-              backgroundColor: Color(0xFFF0FBF5),
-            )
-          else
-            for (int i = 0; i < visibleOverdue.length; i++) ...[
-              if (i > 0) const SizedBox(height: 10),
-              ReportCard.overdue(
-                report: visibleOverdue[i],
-                onTap: () => _openReportDetail(visibleOverdue[i]),
-              ),
-            ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRecentActivitySection(List<ReportModel> recentReports) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
-        borderRadius: BorderRadius.circular(22),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Aktivitas Terbaru',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.w800,
-                  color: _navyPrimary,
-                ),
-              ),
+              ],
+            ),
+            if (overdueReports.isNotEmpty)
               GestureDetector(
-                onTap: () => _openTickets(),
+                onTap: () => _openTickets(
+                  statusFilter: KelolaLaporanScreen.overdueStatusKey,
+                ),
                 child: Text(
                   'Lihat Semua',
                   style: GoogleFonts.plusJakartaSans(
@@ -579,28 +516,77 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   ),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (recentReports.isEmpty)
-            const _EmptyStateCard(
-              icon: Icons.history_rounded,
-              title: 'Belum ada aktivitas terbaru',
-              description:
-                  'Aktivitas laporan dan penanganan fasilitas akan ditampilkan di sini.',
-              iconColor: _royalBlue,
-              backgroundColor: Color(0xFFF2F7FF),
-            )
-          else
-            for (int i = 0; i < recentReports.length; i++) ...[
-              if (i > 0) const SizedBox(height: 10),
-              ReportCard.activity(
-                report: recentReports[i],
-                onTap: () => _openReportDetail(recentReports[i]),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (overdueReports.isEmpty)
+          const _EmptyStateCard(
+            icon: Icons.check_circle_outline_rounded,
+            title: 'Tidak ada tiket Overdue SLA',
+            description:
+                'Seluruh tiket aktif masih berada dalam batas waktu SLA.',
+            iconColor: Color(0xFF16A36A),
+            backgroundColor: Color(0xFFF0FBF5),
+          )
+        else
+          for (int i = 0; i < visibleOverdue.length; i++) ...[
+            if (i > 0) const SizedBox(height: 10),
+            ReportCard.overdue(
+              report: visibleOverdue[i],
+              onTap: () => _openReportDetail(visibleOverdue[i]),
+            ),
+          ],
+      ],
+    );
+  }
+
+  Widget _buildRecentActivitySection(List<ReportModel> recentReports) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Aktivitas Terbaru',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 15.5,
+                fontWeight: FontWeight.w800,
+                color: _navyPrimary,
               ),
-            ],
-        ],
-      ),
+            ),
+            GestureDetector(
+              onTap: () => _openTickets(),
+              child: Text(
+                'Lihat Semua',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: _royalBlue,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (recentReports.isEmpty)
+          const _EmptyStateCard(
+            icon: Icons.history_rounded,
+            title: 'Belum ada aktivitas terbaru',
+            description:
+                'Aktivitas laporan dan penanganan fasilitas akan ditampilkan di sini.',
+            iconColor: _royalBlue,
+            backgroundColor: Color(0xFFF2F7FF),
+          )
+        else
+          for (int i = 0; i < recentReports.length; i++) ...[
+            if (i > 0) const SizedBox(height: 10),
+            ReportCard.activity(
+              report: recentReports[i],
+              onTap: () => _openReportDetail(recentReports[i]),
+            ),
+          ],
+      ],
     );
   }
 }

@@ -9,6 +9,9 @@ import 'package:tubes_pemob/screens/shared/detail_laporan_screen.dart';
 import 'package:tubes_pemob/widgets/report_card.dart';
 
 class DaftarTugasScreen extends StatefulWidget {
+  static const String allStatusKey = 'semua';
+  static const String overdueStatusKey = 'overdue';
+
   final String currentUserUid;
   final List<ReportModel> reports;
   final bool showBackButton;
@@ -35,24 +38,33 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
   static const Color _tealSoft = Color(0xFFCCFBF1);
   static const Color _tealDark = Color(0xFF115E59);
 
-  final TextEditingController _searchController = TextEditingController();
+  static const String _allStatusKey = DaftarTugasScreen.allStatusKey;
+  static const String _overdueStatusKey = DaftarTugasScreen.overdueStatusKey;
 
-  Set<ReportStatus> _selectedStatuses = {};
-  String _selectedBuilding = 'Semua Gedung';
-  bool _sortNearestDeadline = true;
+  static const String _allBuildingsLabel = 'Semua Gedung';
+  static const String _allRoomsLabel = 'Semua Ruangan';
+  static const String _noRoomLabel = 'Tanpa Ruangan';
+  static const String _allPrioritiesLabel = 'Semua Prioritas';
+  static const String _noPriorityLabel = 'Belum Ditetapkan';
 
-  final List<ReportStatus> _statusOptions = const [
+  static const List<ReportStatus> _technicianStatuses = [
     ReportStatus.assigned,
     ReportStatus.inProgress,
     ReportStatus.resolved,
   ];
 
+  final TextEditingController _searchController = TextEditingController();
+
+  late String _selectedStatusFilter;
+  String _selectedBuilding = _allBuildingsLabel;
+  String _selectedRoom = _allRoomsLabel;
+  String _selectedPriority = _allPrioritiesLabel;
+  bool _sortNearestDeadline = true;
+
   @override
   void initState() {
     super.initState();
-    if (widget.initialStatusFilter != null) {
-      _selectedStatuses = {widget.initialStatusFilter!};
-    }
+    _selectedStatusFilter = widget.initialStatusFilter?.value ?? _allStatusKey;
   }
 
   @override
@@ -60,10 +72,11 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
     super.didUpdateWidget(oldWidget);
     if (widget.filterRequestVersion != oldWidget.filterRequestVersion) {
       _searchController.clear();
-      _selectedBuilding = 'Semua Gedung';
-      _selectedStatuses = widget.initialStatusFilter != null
-          ? {widget.initialStatusFilter!}
-          : {};
+      _selectedStatusFilter =
+          widget.initialStatusFilter?.value ?? _allStatusKey;
+      _selectedBuilding = _allBuildingsLabel;
+      _selectedRoom = _allRoomsLabel;
+      _selectedPriority = _allPrioritiesLabel;
     }
   }
 
@@ -84,33 +97,117 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
     }).toList();
   }
 
-  String _getBuildingName(String location) {
-    final trimmed = location.trim();
-    if (trimmed.isEmpty) return '';
+  static ({String gedung, String ruangan}) _parseLocation(String assetLokasi) {
+    final trimmed = assetLokasi.trim();
+    if (trimmed.isEmpty) return (gedung: '', ruangan: '');
+
     final match = RegExp(r'\s+[-–]\s+').firstMatch(trimmed);
     if (match != null) {
-      return trimmed.substring(0, match.start).trim();
+      final gedung = trimmed.substring(0, match.start).trim();
+      final ruangan = trimmed.substring(match.end).trim();
+      return (gedung: gedung, ruangan: ruangan);
     }
-    return trimmed;
+
+    return (gedung: trimmed, ruangan: '');
   }
 
-  List<String> get _buildingOptions {
+  static List<String> _buildBuildingOptions(List<ReportModel> reports) {
     final Map<String, String> uniqueMap = {};
-    for (final report in _myReports) {
-      final building = _getBuildingName(report.assetLokasi);
-      if (building.isNotEmpty) {
-        uniqueMap.putIfAbsent(building.toLowerCase(), () => building);
+    for (final report in reports) {
+      final gedung = _parseLocation(report.assetLokasi).gedung;
+      if (gedung.isNotEmpty) {
+        uniqueMap.putIfAbsent(gedung.toLowerCase(), () => gedung);
       }
     }
     final sorted = uniqueMap.values.toList()
       ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
-    return ['Semua Gedung', ...sorted];
+    return [_allBuildingsLabel, ...sorted];
   }
 
-  List<ReportModel> get _filteredReports {
+  static List<String> _buildRoomOptions(
+    List<ReportModel> reports, {
+    required String effectiveBuilding,
+  }) {
+    final Map<String, String> uniqueMap = {};
+    bool hasNoRoom = false;
+
+    for (final report in reports) {
+      final loc = _parseLocation(report.assetLokasi);
+      final matchesBuilding =
+          effectiveBuilding == _allBuildingsLabel ||
+          loc.gedung.toLowerCase() == effectiveBuilding.toLowerCase();
+      if (!matchesBuilding) continue;
+
+      if (loc.ruangan.isEmpty) {
+        hasNoRoom = true;
+      } else {
+        uniqueMap.putIfAbsent(loc.ruangan.toLowerCase(), () => loc.ruangan);
+      }
+    }
+
+    final sorted = uniqueMap.values.toList()
+      ..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+
+    return [_allRoomsLabel, if (hasNoRoom) _noRoomLabel, ...sorted];
+  }
+
+  static List<String> _buildPriorityOptions(List<ReportModel> reports) {
+    final hasNoPriority = reports.any((r) => r.prioritas == null);
+    return [
+      _allPrioritiesLabel,
+      ReportPriority.tinggi.label,
+      ReportPriority.sedang.label,
+      ReportPriority.rendah.label,
+      if (hasNoPriority) _noPriorityLabel,
+    ];
+  }
+
+  int _activeModalFilterCount({
+    required String effectiveBuilding,
+    required String effectiveRoom,
+    required String effectivePriority,
+  }) {
+    int count = 0;
+    if (effectiveBuilding != _allBuildingsLabel) count++;
+    if (effectiveRoom != _allRoomsLabel) count++;
+    if (effectivePriority != _allPrioritiesLabel) count++;
+    return count;
+  }
+
+  bool _hasActiveFilter({
+    required String effectiveBuilding,
+    required String effectiveRoom,
+    required String effectivePriority,
+  }) {
+    return _searchController.text.trim().isNotEmpty ||
+        _selectedStatusFilter != _allStatusKey ||
+        _activeModalFilterCount(
+              effectiveBuilding: effectiveBuilding,
+              effectiveRoom: effectiveRoom,
+              effectivePriority: effectivePriority,
+            ) >
+            0;
+  }
+
+  void _resetAllFilters() {
+    _searchController.clear();
+    setState(() {
+      _selectedStatusFilter = _allStatusKey;
+      _selectedBuilding = _allBuildingsLabel;
+      _selectedRoom = _allRoomsLabel;
+      _selectedPriority = _allPrioritiesLabel;
+    });
+  }
+
+  List<ReportModel> _filterAndSortReports(
+    List<ReportModel> reports, {
+    required String effectiveBuilding,
+    required String effectiveRoom,
+    required String effectivePriority,
+  }) {
     final query = _searchController.text.trim().toLowerCase();
 
-    final list = _myReports.where((report) {
+    final list = reports.where((report) {
       final matchesSearch =
           query.isEmpty ||
           report.assetNama.toLowerCase().contains(query) ||
@@ -118,16 +215,34 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
           report.deskripsi.toLowerCase().contains(query) ||
           report.pelaporNama.toLowerCase().contains(query);
 
-      final matchesStatus =
-          _selectedStatuses.isEmpty ||
-          _selectedStatuses.contains(report.status);
+      final matchesStatus = switch (_selectedStatusFilter) {
+        _allStatusKey => true,
+        _overdueStatusKey => report.isOverdue,
+        _ => report.status.value == _selectedStatusFilter,
+      };
 
+      final loc = _parseLocation(report.assetLokasi);
       final matchesBuilding =
-          _selectedBuilding == 'Semua Gedung' ||
-          _getBuildingName(report.assetLokasi).toLowerCase() ==
-              _selectedBuilding.toLowerCase();
+          effectiveBuilding == _allBuildingsLabel ||
+          loc.gedung.toLowerCase() == effectiveBuilding.toLowerCase();
 
-      return matchesSearch && matchesStatus && matchesBuilding;
+      final matchesRoom = switch (effectiveRoom) {
+        _allRoomsLabel => true,
+        _noRoomLabel => loc.ruangan.isEmpty,
+        _ => loc.ruangan.toLowerCase() == effectiveRoom.toLowerCase(),
+      };
+
+      final matchesPriority = switch (effectivePriority) {
+        _allPrioritiesLabel => true,
+        _noPriorityLabel => report.prioritas == null,
+        _ => report.prioritas?.label == effectivePriority,
+      };
+
+      return matchesSearch &&
+          matchesStatus &&
+          matchesBuilding &&
+          matchesRoom &&
+          matchesPriority;
     }).toList();
 
     int compareDeadline(ReportModel a, ReportModel b) {
@@ -157,15 +272,30 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
     return list;
   }
 
-  bool get _hasActiveFilter {
-    return _selectedStatuses.isNotEmpty || _selectedBuilding != 'Semua Gedung';
-  }
+  Future<void> _openFilterModal({
+    required List<ReportModel> myReports,
+    required String effectiveBuilding,
+    required String effectiveRoom,
+    required String effectivePriority,
+  }) async {
+    final result = await showModalBottomSheet<_TaskFilterSelection>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _TaskFilterBottomSheet(
+        allReports: myReports,
+        initialBuilding: effectiveBuilding,
+        initialRoom: effectiveRoom,
+        initialPriority: effectivePriority,
+      ),
+    );
 
-  void _resetFilters() {
+    if (result == null || !mounted) return;
     setState(() {
-      _selectedStatuses.clear();
-      _selectedBuilding = 'Semua Gedung';
-      _searchController.clear();
+      _selectedBuilding = result.building;
+      _selectedRoom = result.room;
+      _selectedPriority = result.priority;
     });
   }
 
@@ -189,9 +319,46 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final myReports = _myReports;
+
+    final buildingOptions = _buildBuildingOptions(myReports);
+    final effectiveBuilding = buildingOptions.contains(_selectedBuilding)
+        ? _selectedBuilding
+        : _allBuildingsLabel;
+
+    final roomOptions = _buildRoomOptions(
+      myReports,
+      effectiveBuilding: effectiveBuilding,
+    );
+    final effectiveRoom = roomOptions.contains(_selectedRoom)
+        ? _selectedRoom
+        : _allRoomsLabel;
+
+    final priorityOptions = _buildPriorityOptions(myReports);
+    final effectivePriority = priorityOptions.contains(_selectedPriority)
+        ? _selectedPriority
+        : _allPrioritiesLabel;
+
+    final modalFilterCount = _activeModalFilterCount(
+      effectiveBuilding: effectiveBuilding,
+      effectiveRoom: effectiveRoom,
+      effectivePriority: effectivePriority,
+    );
+    final isFiltering = _hasActiveFilter(
+      effectiveBuilding: effectiveBuilding,
+      effectiveRoom: effectiveRoom,
+      effectivePriority: effectivePriority,
+    );
+    final filteredReports = _filterAndSortReports(
+      myReports,
+      effectiveBuilding: effectiveBuilding,
+      effectiveRoom: effectiveRoom,
+      effectivePriority: effectivePriority,
+    );
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: Colors.transparent,
+        statusBarColor: _tealPrimary,
         systemNavigationBarColor: AppColors.white,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
@@ -229,28 +396,76 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
             ),
             child: Column(
               children: [
+                // Baris 1: Search + Tombol Modal Filter (seragam dengan Admin)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-                  child: _buildSearchField(),
-                ),
-                const SizedBox(height: 15),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: _buildFilterButtons(),
+                  child: Row(
+                    children: [
+                      Expanded(child: _buildSearchField()),
+                      const SizedBox(width: 10),
+                      _buildFilterButton(
+                        activeCount: modalFilterCount,
+                        onTap: () => _openFilterModal(
+                          myReports: myReports,
+                          effectiveBuilding: effectiveBuilding,
+                          effectiveRoom: effectiveRoom,
+                          effectivePriority: effectivePriority,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 12),
-                if (_hasActiveFilter)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: _buildActiveFilterChips(),
+
+                // Baris 2: Chip Status Horizontal 1-Tap
+                _buildStatusFilterChips(myReports),
+
+                // Ringkasan filter modal aktif (bisa dihapus langsung 1-tap)
+                if (modalFilterCount > 0) ...[
+                  const SizedBox(height: 10),
+                  _buildActiveModalFilterBar(
+                    effectiveBuilding: effectiveBuilding,
+                    effectiveRoom: effectiveRoom,
+                    effectivePriority: effectivePriority,
                   ),
-                const SizedBox(height: 18),
+                ],
+
+                const SizedBox(height: 12),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
-                  child: _buildTaskHeader(),
+                  child: _buildTaskHeader(
+                    filteredCount: filteredReports.length,
+                    totalCount: myReports.length,
+                    isFiltering: isFiltering,
+                  ),
                 ),
-                const SizedBox(height: 13),
-                Expanded(child: _buildTaskList()),
+                const SizedBox(height: 10),
+
+                // Daftar Tugas
+                Expanded(
+                  child: filteredReports.isEmpty
+                      ? _buildEmptyState(isFiltering: isFiltering)
+                      : ListView.separated(
+                          physics: const BouncingScrollPhysics(),
+                          padding: EdgeInsets.fromLTRB(
+                            20,
+                            2,
+                            20,
+                            widget.showBackButton ? 28 : 115,
+                          ),
+                          itemCount: filteredReports.length,
+                          separatorBuilder: (_, __) =>
+                              const SizedBox(height: 10),
+                          itemBuilder: (context, index) {
+                            final report = filteredReports[index];
+                            return ReportCard(
+                              report: report,
+                              showTechnician: false,
+                              onTap: () => _onReportPressed(report),
+                            );
+                          },
+                        ),
+                ),
               ],
             ),
           ),
@@ -264,19 +479,19 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
       controller: _searchController,
       onChanged: (_) => setState(() {}),
       style: GoogleFonts.plusJakartaSans(
-        fontSize: 12,
+        fontSize: 13,
         color: AppColors.textPrimary,
       ),
       decoration: InputDecoration(
         hintText: 'Cari aset, lokasi, deskripsi, atau pelapor...',
         hintStyle: GoogleFonts.plusJakartaSans(
-          fontSize: 11,
+          fontSize: 12.5,
           color: AppColors.textSecondary,
         ),
         prefixIcon: const Icon(
           Icons.search_rounded,
-          color: AppColors.textPrimary,
-          size: 21,
+          color: AppColors.textSecondary,
+          size: 20,
         ),
         suffixIcon: _searchController.text.isNotEmpty
             ? IconButton(
@@ -284,118 +499,303 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
                   _searchController.clear();
                   setState(() {});
                 },
-                icon: const Icon(Icons.close_rounded, size: 18),
+                icon: const Icon(Icons.close_rounded, size: 19),
               )
             : null,
         filled: true,
-        fillColor: const Color(0xFFEEF2FA),
+        fillColor: AppColors.white,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 15,
-          vertical: 14,
+          vertical: 12.5,
+          horizontal: 14,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(15),
+          borderSide: const BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(15),
           borderSide: const BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: _tealPrimary, width: 1.3),
+          borderRadius: BorderRadius.circular(15),
+          borderSide: const BorderSide(color: _tealPrimary, width: 1.4),
         ),
       ),
     );
   }
 
-  Widget _buildFilterButtons() {
-    return Row(
-      children: [
-        Expanded(
-          child: _FilterButton(
-            icon: Icons.filter_list_rounded,
-            label: _selectedStatuses.isEmpty
-                ? 'Status'
-                : 'Status (${_selectedStatuses.length})',
-            isActive: _selectedStatuses.isNotEmpty,
-            onTap: _showFilterSheet,
-          ),
+  Widget _buildFilterButton({
+    required int activeCount,
+    required VoidCallback onTap,
+  }) {
+    final isActive = activeCount > 0;
+
+    return Tooltip(
+      message: 'Filter Lokasi & Prioritas',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(15),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: isActive ? _tealPrimary : AppColors.white,
+                borderRadius: BorderRadius.circular(15),
+                border: Border.all(
+                  color: isActive ? _tealPrimary : AppColors.border,
+                ),
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                Icons.tune_rounded,
+                size: 21,
+                color: isActive ? AppColors.white : AppColors.textPrimary,
+              ),
+            ),
+            if (isActive)
+              Positioned(
+                top: -4,
+                right: -4,
+                child: Container(
+                  width: 19,
+                  height: 19,
+                  decoration: BoxDecoration(
+                    color: AppColors.accentYellow,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.white, width: 1.8),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    '$activeCount',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _FilterButton(
-            icon: Icons.apartment_rounded,
-            label: _selectedBuilding == 'Semua Gedung'
-                ? 'Gedung'
-                : _selectedBuilding,
-            isActive: _selectedBuilding != 'Semua Gedung',
-            onTap: _showFilterSheet,
-          ),
-        ),
-      ],
+      ),
     );
   }
 
-  Widget _buildActiveFilterChips() {
+  Widget _buildStatusFilterChips(List<ReportModel> myReports) {
+    final overdueCount = myReports.where((r) => r.isOverdue).length;
+
+    final chips = <({String key, String label, bool isAlert})>[
+      (
+        key: _allStatusKey,
+        label: 'Semua (${myReports.length})',
+        isAlert: false,
+      ),
+      if (overdueCount > 0 || _selectedStatusFilter == _overdueStatusKey)
+        (
+          key: _overdueStatusKey,
+          label: 'Overdue ($overdueCount)',
+          isAlert: true,
+        ),
+      ..._technicianStatuses.map((status) {
+        final count = myReports.where((r) => r.status == status).length;
+        return (
+          key: status.value,
+          label: '${status.label} ($count)',
+          isAlert: false,
+        );
+      }),
+    ];
+
     return SizedBox(
-      width: double.infinity,
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          ..._selectedStatuses.map((status) {
-            return _ActiveFilterChip(
-              label: 'Status: ${status.label}',
-              onDeleted: () {
-                setState(() => _selectedStatuses.remove(status));
-              },
-            );
-          }),
-          if (_selectedBuilding != 'Semua Gedung')
-            _ActiveFilterChip(
-              label: 'Gedung: $_selectedBuilding',
-              onDeleted: () {
-                setState(() => _selectedBuilding = 'Semua Gedung');
-              },
+      height: 36,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        itemCount: chips.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (context, index) {
+          final chip = chips[index];
+          final isSelected = _selectedStatusFilter == chip.key;
+          final activeColor = chip.isAlert
+              ? AppColors.statusRejectedText
+              : _tealPrimary;
+
+          return InkWell(
+            onTap: () => setState(() => _selectedStatusFilter = chip.key),
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 13),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? activeColor
+                    : chip.isAlert
+                    ? AppColors.statusRejectedBg
+                    : AppColors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: isSelected
+                      ? activeColor
+                      : chip.isAlert
+                      ? AppColors.statusRejectedText.withValues(alpha: 0.35)
+                      : AppColors.border,
+                ),
+              ),
+              child: Text(
+                chip.label,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: isSelected
+                      ? AppColors.white
+                      : chip.isAlert
+                      ? AppColors.statusRejectedText
+                      : AppColors.textSecondary,
+                ),
+              ),
             ),
-          if (_hasActiveFilter)
-            GestureDetector(
-              onTap: () {
-                setState(() {
-                  _selectedStatuses.clear();
-                  _selectedBuilding = 'Semua Gedung';
-                });
-              },
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 7),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildActiveModalFilterBar({
+    required String effectiveBuilding,
+    required String effectiveRoom,
+    required String effectivePriority,
+  }) {
+    final pills = <({String label, VoidCallback onRemove})>[
+      if (effectiveBuilding != _allBuildingsLabel)
+        (
+          label: effectiveBuilding,
+          onRemove: () => setState(() {
+            _selectedBuilding = _allBuildingsLabel;
+            _selectedRoom = _allRoomsLabel;
+          }),
+        ),
+      if (effectiveRoom != _allRoomsLabel)
+        (
+          label: effectiveRoom,
+          onRemove: () => setState(() => _selectedRoom = _allRoomsLabel),
+        ),
+      if (effectivePriority != _allPrioritiesLabel)
+        (
+          label: 'Prioritas: $effectivePriority',
+          onRemove: () =>
+              setState(() => _selectedPriority = _allPrioritiesLabel),
+        ),
+    ];
+
+    return SizedBox(
+      height: 30,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        itemCount: pills.length + 1,
+        separatorBuilder: (_, __) => const SizedBox(width: 7),
+        itemBuilder: (context, index) {
+          if (index == pills.length) {
+            return InkWell(
+              onTap: _resetAllFilters,
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                alignment: Alignment.center,
                 child: Text(
-                  'Reset',
+                  'Reset Semua',
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 10,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: AppColors.statusRejectedText,
                   ),
                 ),
               ),
+            );
+          }
+
+          final pill = pills[index];
+          return InkWell(
+            onTap: pill.onRemove,
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: _tealSoft,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: _tealPrimary.withValues(alpha: 0.3),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    pill.label,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: _tealDark,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
+                  const Icon(
+                    Icons.close_rounded,
+                    size: 14,
+                    color: _tealDark,
+                  ),
+                ],
+              ),
             ),
-        ],
+          );
+        },
       ),
     );
   }
 
-  Widget _buildTaskHeader() {
+  Widget _buildTaskHeader({
+    required int filteredCount,
+    required int totalCount,
+    required bool isFiltering,
+  }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          'Total Tugas (${_filteredReports.length})',
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 14,
-            fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
+        Flexible(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Total Tugas: ',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              Flexible(
+                child: Text(
+                  isFiltering && totalCount > 0
+                      ? '$filteredCount dari $totalCount'
+                      : '$filteredCount',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
+        const SizedBox(width: 8),
         PopupMenuButton<bool>(
           initialValue: _sortNearestDeadline,
           onSelected: (value) {
@@ -410,31 +810,48 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
               value: true,
               child: Text(
                 'SLA Terdekat',
-                style: GoogleFonts.plusJakartaSans(fontSize: 11),
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12,
+                  fontWeight: _sortNearestDeadline
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                  color: _sortNearestDeadline
+                      ? _tealPrimary
+                      : AppColors.textPrimary,
+                ),
               ),
             ),
             PopupMenuItem<bool>(
               value: false,
               child: Text(
                 'SLA Terjauh',
-                style: GoogleFonts.plusJakartaSans(fontSize: 11),
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12,
+                  fontWeight: !_sortNearestDeadline
+                      ? FontWeight.w700
+                      : FontWeight.w500,
+                  color: !_sortNearestDeadline
+                      ? _tealPrimary
+                      : AppColors.textPrimary,
+                ),
               ),
             ),
           ],
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Text(
                 'Urutkan: ${_sortNearestDeadline ? 'SLA Terdekat' : 'SLA Terjauh'}',
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: _tealPrimary,
                 ),
               ),
               const Icon(
                 Icons.keyboard_arrow_down_rounded,
-                size: 19,
-                color: AppColors.textPrimary,
+                size: 18,
+                color: _tealPrimary,
               ),
             ],
           ),
@@ -443,39 +860,14 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
     );
   }
 
-  Widget _buildTaskList() {
-    final reports = _filteredReports;
-
-    if (reports.isEmpty) {
-      return _buildEmptyState();
-    }
-
-    return ListView.separated(
-      physics: const BouncingScrollPhysics(),
-      padding: EdgeInsets.fromLTRB(20, 0, 20, widget.showBackButton ? 25 : 115),
-      itemCount: reports.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (context, index) {
-        final report = reports[index];
-        return ReportCard(
-          report: report,
-          showTechnician: false,
-          onTap: () => _onReportPressed(report),
-        );
-      },
-    );
-  }
-
-  Widget _buildEmptyState() {
-    final isSearching = _searchController.text.isNotEmpty;
-
+  Widget _buildEmptyState({required bool isFiltering}) {
     return Center(
       child: SingleChildScrollView(
         padding: EdgeInsets.fromLTRB(
-          25,
-          25,
-          25,
-          widget.showBackButton ? 25 : 115,
+          26,
+          26,
+          26,
+          widget.showBackButton ? 26 : 115,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -487,52 +879,57 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
                 color: _tealSoft,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
-                Icons.assignment_outlined,
+              child: Icon(
+                isFiltering
+                    ? Icons.filter_alt_off_outlined
+                    : Icons.assignment_outlined,
                 color: _tealPrimary,
-                size: 38,
+                size: 36,
               ),
             ),
             const SizedBox(height: 16),
             Text(
-              isSearching || _hasActiveFilter
-                  ? 'Tugas Tidak Ditemukan'
-                  : 'Belum Ada Tugas',
+              isFiltering ? 'Tugas Tidak Ditemukan' : 'Belum Ada Tugas',
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 15,
+                fontSize: 15.5,
                 fontWeight: FontWeight.w800,
                 color: AppColors.textPrimary,
               ),
             ),
-            const SizedBox(height: 7),
+            const SizedBox(height: 8),
             Text(
-              isSearching || _hasActiveFilter
-                  ? 'Coba gunakan kata kunci lain atau ubah filter.'
+              isFiltering
+                  ? 'Tidak ada tugas yang sesuai dengan pencarian atau filter lokasi, prioritas, dan status saat ini.'
                   : 'Tugas yang diberikan oleh Admin akan muncul di halaman ini.',
               textAlign: TextAlign.center,
               style: GoogleFonts.plusJakartaSans(
-                fontSize: 11,
+                fontSize: 12,
                 color: AppColors.textSecondary,
                 height: 1.5,
               ),
             ),
-            if (_hasActiveFilter || isSearching) ...[
-              const SizedBox(height: 16),
-              OutlinedButton(
-                onPressed: _resetFilters,
+            if (isFiltering) ...[
+              const SizedBox(height: 18),
+              OutlinedButton.icon(
+                onPressed: _resetAllFilters,
+                icon: const Icon(Icons.restart_alt_rounded, size: 18),
+                label: Text(
+                  'Reset Semua Filter',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: _tealPrimary,
                   side: const BorderSide(color: _tealPrimary),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
                   ),
-                ),
-                child: Text(
-                  'Reset Pencarian dan Filter',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(25),
                   ),
                 ),
               ),
@@ -542,383 +939,329 @@ class _DaftarTugasScreenState extends State<DaftarTugasScreen> {
       ),
     );
   }
-
-  void _showFilterSheet() {
-    Set<ReportStatus> temporaryStatuses = {..._selectedStatuses};
-    String temporaryBuilding = _selectedBuilding;
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            final buildings = _buildingOptions;
-            if (!buildings.contains(temporaryBuilding)) {
-              temporaryBuilding = 'Semua Gedung';
-            }
-
-            return Container(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(context).size.height * 0.80,
-              ),
-              decoration: const BoxDecoration(
-                color: AppColors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(27)),
-              ),
-              child: SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 42,
-                          height: 5,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFDCE3ED),
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      Center(
-                        child: Text(
-                          'Filter Tugas',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 25),
-                      Flexible(
-                        child: SingleChildScrollView(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Status Laporan',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              Container(
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: AppColors.border),
-                                ),
-                                child: Column(
-                                  children: [
-                                    ..._statusOptions.asMap().entries.map((
-                                      entry,
-                                    ) {
-                                      final index = entry.key;
-                                      final status = entry.value;
-                                      final isSelected = temporaryStatuses
-                                          .contains(status);
-
-                                      return Column(
-                                        children: [
-                                          CheckboxListTile(
-                                            value: isSelected,
-                                            onChanged: (value) {
-                                              setModalState(() {
-                                                if (value == true) {
-                                                  temporaryStatuses.add(status);
-                                                } else {
-                                                  temporaryStatuses.remove(
-                                                    status,
-                                                  );
-                                                }
-                                              });
-                                            },
-                                            activeColor: _tealPrimary,
-                                            controlAffinity:
-                                                ListTileControlAffinity.leading,
-                                            dense: true,
-                                            contentPadding:
-                                                const EdgeInsets.symmetric(
-                                                  horizontal: 10,
-                                                ),
-                                            title: Text(
-                                              status.label,
-                                              style:
-                                                  GoogleFonts.plusJakartaSans(
-                                                    fontSize: 12,
-                                                    fontWeight: FontWeight.w600,
-                                                    color:
-                                                        AppColors.textPrimary,
-                                                  ),
-                                            ),
-                                          ),
-                                          if (index !=
-                                              _statusOptions.length - 1)
-                                            const Divider(
-                                              height: 1,
-                                              color: AppColors.border,
-                                            ),
-                                        ],
-                                      );
-                                    }),
-                                  ],
-                                ),
-                              ),
-                              const SizedBox(height: 25),
-                              Text(
-                                'Gedung',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              DropdownButtonFormField<String>(
-                                key: ValueKey(temporaryBuilding),
-                                initialValue: temporaryBuilding,
-                                isExpanded: true,
-                                decoration: InputDecoration(
-                                  prefixIcon: const Icon(
-                                    Icons.apartment_rounded,
-                                    color: AppColors.textSecondary,
-                                    size: 21,
-                                  ),
-                                  filled: true,
-                                  fillColor: AppColors.white,
-                                  contentPadding: const EdgeInsets.symmetric(
-                                    horizontal: 13,
-                                    vertical: 13,
-                                  ),
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                    borderSide: const BorderSide(
-                                      color: AppColors.border,
-                                    ),
-                                  ),
-                                  enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                    borderSide: const BorderSide(
-                                      color: AppColors.border,
-                                    ),
-                                  ),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                    borderSide: const BorderSide(
-                                      color: _tealPrimary,
-                                    ),
-                                  ),
-                                ),
-                                items: buildings.map((building) {
-                                  return DropdownMenuItem(
-                                    value: building,
-                                    child: Text(
-                                      building,
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.textPrimary,
-                                      ),
-                                    ),
-                                  );
-                                }).toList(),
-                                onChanged: (value) {
-                                  if (value == null) return;
-                                  setModalState(() {
-                                    temporaryBuilding = value;
-                                  });
-                                },
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: () {
-                                setModalState(() {
-                                  temporaryStatuses.clear();
-                                  temporaryBuilding = 'Semua Gedung';
-                                });
-                              },
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: _tealPrimary,
-                                side: const BorderSide(color: _tealPrimary),
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(13),
-                                ),
-                              ),
-                              child: Text(
-                                'Reset',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: ElevatedButton(
-                              onPressed: () {
-                                setState(() {
-                                  _selectedStatuses = {...temporaryStatuses};
-                                  _selectedBuilding = temporaryBuilding;
-                                });
-                                Navigator.pop(sheetContext);
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: _tealPrimary,
-                                foregroundColor: AppColors.white,
-                                elevation: 0,
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 14,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(13),
-                                ),
-                              ),
-                              child: Text(
-                                'Terapkan',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
 }
 
 // ============================================================
-// FILTER BUTTON
+// MODAL BOTTOM SHEET: FILTER LOKASI & PRIORITAS TUGAS
 // ============================================================
 
-class _FilterButton extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool isActive;
-  final VoidCallback onTap;
+class _TaskFilterSelection {
+  final String building;
+  final String room;
+  final String priority;
 
-  const _FilterButton({
-    required this.icon,
-    required this.label,
-    required this.isActive,
-    required this.onTap,
+  const _TaskFilterSelection({
+    required this.building,
+    required this.room,
+    required this.priority,
+  });
+}
+
+class _TaskFilterBottomSheet extends StatefulWidget {
+  final List<ReportModel> allReports;
+  final String initialBuilding;
+  final String initialRoom;
+  final String initialPriority;
+
+  const _TaskFilterBottomSheet({
+    required this.allReports,
+    required this.initialBuilding,
+    required this.initialRoom,
+    required this.initialPriority,
   });
 
   @override
-  Widget build(BuildContext context) {
-    const activeColor = _DaftarTugasScreenState._tealPrimary;
+  State<_TaskFilterBottomSheet> createState() => _TaskFilterBottomSheetState();
+}
 
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-        decoration: BoxDecoration(
-          color: isActive ? _DaftarTugasScreenState._tealSoft : AppColors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isActive ? activeColor : AppColors.border,
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              icon,
-              size: 17,
-              color: isActive ? activeColor : AppColors.textPrimary,
-            ),
-            const SizedBox(width: 7),
-            Flexible(
-              child: Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                  color: isActive ? activeColor : AppColors.textPrimary,
+class _TaskFilterBottomSheetState extends State<_TaskFilterBottomSheet> {
+  static const Color _tealPrimary = _DaftarTugasScreenState._tealPrimary;
+
+  late String _building;
+  late String _room;
+  late String _priority;
+
+  @override
+  void initState() {
+    super.initState();
+    _building = widget.initialBuilding;
+    _room = widget.initialRoom;
+    _priority = widget.initialPriority;
+  }
+
+  void _resetLocal() {
+    setState(() {
+      _building = _DaftarTugasScreenState._allBuildingsLabel;
+      _room = _DaftarTugasScreenState._allRoomsLabel;
+      _priority = _DaftarTugasScreenState._allPrioritiesLabel;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final buildingOptions = _DaftarTugasScreenState._buildBuildingOptions(
+      widget.allReports,
+    );
+    final effectiveBuilding = buildingOptions.contains(_building)
+        ? _building
+        : _DaftarTugasScreenState._allBuildingsLabel;
+
+    final roomOptions = _DaftarTugasScreenState._buildRoomOptions(
+      widget.allReports,
+      effectiveBuilding: effectiveBuilding,
+    );
+    final effectiveRoom = roomOptions.contains(_room)
+        ? _room
+        : _DaftarTugasScreenState._allRoomsLabel;
+
+    final priorityOptions = _DaftarTugasScreenState._buildPriorityOptions(
+      widget.allReports,
+    );
+    final effectivePriority = priorityOptions.contains(_priority)
+        ? _priority
+        : _DaftarTugasScreenState._allPrioritiesLabel;
+
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.80,
+      ),
+      decoration: const BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Center(
+                child: Container(
+                  width: 42,
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDCE3ED),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 5),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
-              size: 18,
-              color: isActive ? activeColor : AppColors.textPrimary,
-            ),
-          ],
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Filter Tugas',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+
+              // Gedung
+              _sectionLabel('Gedung'),
+              const SizedBox(height: 8),
+              _buildModalDropdown(
+                value: effectiveBuilding,
+                items: buildingOptions,
+                prefixIcon: Icons.apartment_rounded,
+                onChanged: (value) {
+                  if (value == null) return;
+                  setState(() {
+                    _building = value;
+                    _room = _DaftarTugasScreenState._allRoomsLabel;
+                  });
+                },
+              ),
+              const SizedBox(height: 14),
+
+              // Ruangan (Cascading mengikuti gedung)
+              _sectionLabel('Ruangan'),
+              const SizedBox(height: 8),
+              _buildModalDropdown(
+                value: effectiveRoom,
+                items: roomOptions,
+                prefixIcon: Icons.meeting_room_outlined,
+                onChanged: (value) {
+                  if (value == null) return;
+                  setState(() => _room = value);
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // Prioritas (Chip tap langsung)
+              _sectionLabel('Prioritas'),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: priorityOptions.map((option) {
+                  final isSelected = effectivePriority == option;
+                  return InkWell(
+                    onTap: () => setState(() => _priority = option),
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 13,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? _tealPrimary
+                            : const Color(0xFFF7F9FD),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: isSelected ? _tealPrimary : AppColors.border,
+                        ),
+                      ),
+                      child: Text(
+                        option,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: isSelected
+                              ? AppColors.white
+                              : AppColors.textPrimary,
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 24),
+
+              // Tombol Aksi Modal
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _resetLocal,
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.textPrimary,
+                        side: const BorderSide(color: AppColors.border),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                      ),
+                      child: Text(
+                        'Reset',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.pop(
+                          context,
+                          _TaskFilterSelection(
+                            building: effectiveBuilding,
+                            room: effectiveRoom,
+                            priority: effectivePriority,
+                          ),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _tealPrimary,
+                        foregroundColor: AppColors.white,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                      ),
+                      child: Text(
+                        'Terapkan Filter',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
-}
 
-// ============================================================
-// ACTIVE FILTER CHIP
-// ============================================================
+  Widget _sectionLabel(String text) {
+    return Text(
+      text,
+      style: GoogleFonts.plusJakartaSans(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w700,
+        color: AppColors.textPrimary,
+      ),
+    );
+  }
 
-class _ActiveFilterChip extends StatelessWidget {
-  final String label;
-  final VoidCallback onDeleted;
-
-  const _ActiveFilterChip({required this.label, required this.onDeleted});
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildModalDropdown({
+    required String value,
+    required List<String> items,
+    required IconData prefixIcon,
+    required ValueChanged<String?> onChanged,
+  }) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 13),
       decoration: BoxDecoration(
-        color: _DaftarTugasScreenState._tealSoft,
-        borderRadius: BorderRadius.circular(20),
+        color: const Color(0xFFF7F9FD),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            label,
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: _DaftarTugasScreenState._tealDark,
-            ),
-          ),
-          const SizedBox(width: 7),
-          InkWell(
-            onTap: onDeleted,
-            child: const Icon(
-              Icons.close_rounded,
-              size: 14,
-              color: _DaftarTugasScreenState._tealDark,
+          Icon(prefixIcon, size: 18, color: AppColors.textSecondary),
+          const SizedBox(width: 10),
+          Expanded(
+            child: DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: value,
+                isExpanded: true,
+                icon: const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: AppColors.textSecondary,
+                ),
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textPrimary,
+                ),
+                items: items.map((item) {
+                  return DropdownMenuItem<String>(
+                    value: item,
+                    child: Text(
+                      item,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  );
+                }).toList(),
+                onChanged: onChanged,
+              ),
             ),
           ),
         ],

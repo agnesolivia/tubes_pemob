@@ -33,7 +33,7 @@ Satu halaman bersama untuk melihat detail tiket (`ReportModel`), berisi informas
 * **Pemisahan Komponen Aksi per Role (Modular UI):** Agar `detail_laporan_screen.dart` tetap ringkas dan tidak menimbulkan *merge conflict*, halaman utama hanya merender isi laporan yang seragam untuk semua role, sedangkan *sticky bottom action bar* beserta modal/dialog-nya dipisahkan ke folder masing-masing role:
   * **Pelapor:** `screens/pelapor/widgets/pelapor_report_actions.dart` (tombol & dialog **Batalkan Laporan** untuk status `reported`, serta `ResolutionActionBar` untuk status `resolved`).
   * **Admin:** `screens/admin/widgets/admin_report_actions.dart` (terhubung ke `ReportService` & `AuthService`: dialog **Tolak**, *modal bottom sheet* **Verifikasi & Tetapkan SLA**, *modal bottom sheet* **Tugaskan / Alihkan Teknisi**, serta `ResolutionActionBar`).
-  * **Teknisi:** `screens/teknisi/widgets/teknisi_report_actions.dart` (tombol **Mulai Kerjakan**, tombol **Selesaikan Tugas** menuju halaman penuh `FormPenyelesaianScreen`, dan status selesai).
+  * **Teknisi:** `screens/teknisi/widgets/teknisi_report_actions.dart` (terhubung ke `ReportService`, `StorageService`, & `FormPenyelesaianScreen`: tombol **Mulai Kerjakan**, tombol **Selesaikan Tugas**, dan penanda status selesai).
   * **Komponen Bersama:** `widgets/resolution_action_bar.dart` (terhubung ke `ReportService`) digunakan oleh Pelapor dan Admin untuk aksi **Konfirmasi Selesai** & **Belum Beres**.
 * **Aturan Konfirmasi Selesai & Sanggahan (*Re-open*) pada Status `resolved`:**
   * **Hak Akses Aksi:** Tombol tindak lanjut pada tiket berstatus `ReportStatus.resolved` (ketika `isConfirmed == false`) hanya ditampilkan kepada **Pelapor pembuat laporan** (`report.pelaporId == currentUser.uid`) dan **Admin** (`user.isAdmin`, sebagai *supervisor override*). Pelapor lain yang membuka tiket hanya memiliki akses baca (*read-only*).
@@ -154,10 +154,10 @@ Aktor: Petugas Perbaikan Lapangan (Staf Internal Kampus).
 
 1. **Navigasi Utama (`teknisi_main_screen.dart`) & Beranda Teknisi (`teknisi_home_screen.dart`):**
    * `TeknisiMainScreen` membungkus 4 halaman tab (`Beranda`, `Tugas`, `Notifikasi`, `Profil`) menggunakan `IndexedStack` dan 1 `BottomNavbar` permanen di bawah (dengan tombol tengah membuka `screens/shared/scan_qr_screen.dart` untuk memindai QR stiker fasilitas di lapangan dan langsung mengecek `HistoryAssetScreen`).
-   * Di beranda, Teknisi melihat ringkasan jumlah tugas pribadi (*Baru Ditugaskan*, *Sedang Dikerjakan*, *Selesai*) serta daftar tugas aktif yang **diurutkan otomatis berdasarkan batas SLA terdekat / paling mendesak** (termasuk tiket *re-open* yang sudah melewati SLA awal).
+   * Di beranda, Teknisi melihat ringkasan jumlah tugas pribadi (*Baru Ditugaskan*, *Sedang Dikerjakan*, *Selesai*) yang dapat diketuk untuk langsung berpindah ke tab `DaftarTugasScreen` dengan filter status terkait aktif, serta daftar tugas aktif menggunakan `ReportCard` (`showTechnician: false`) yang **diurutkan otomatis berdasarkan batas SLA terdekat / paling mendesak** (termasuk tiket *re-open* yang sudah melewati SLA awal).
 2. **Daftar Tugas (`daftar_tugas_screen.dart`):**
-   * Menampilkan seluruh laporan dengan `teknisiId == currentUser.uid` (baik yang memiliki `assetId` maupun yang `assetId == null`).
-   * Mendukung filter berdasarkan **Status** (`assigned`, `inProgress`, `resolved`) dan **Gedung** (memudahkan teknisi mengerjakan beberapa tugas dalam satu gedung sekaligus).
+   * Menampilkan seluruh laporan dengan `teknisiId == currentUser.uid` (baik yang memiliki `assetId` maupun yang `assetId == null`) menggunakan `ReportCard`.
+   * Mendukung pencarian teks, pengurutan SLA (*SLA Terdekat* / *SLA Terjauh*), serta filter berdasarkan **Status** (`assigned`, `inProgress`, `resolved`) dan **Gedung** (memudahkan teknisi mengerjakan beberapa tugas dalam satu gedung sekaligus).
 3. **Eksekusi Perbaikan (`detail_laporan_screen.dart`, `teknisi_report_actions.dart`, & `form_penyelesaian_screen.dart`):**
    * **Jika status `assigned`:** Teknisi membuka detail tiket (dapat menekan **Lihat Riwayat Aset** untuk mengecek `HistoryAssetScreen`—baik untuk melihat riwayat servis unit terdaftar maupun keterangan bahwa fasilitas belum terdaftar di inventaris), lalu menekan tombol **Mulai Kerjakan** saat tiba di lokasi. Status berubah menjadi `inProgress` dan notifikasi terkirim ke Pelapor.
    * **Jika status `inProgress`:** Teknisi menekan tombol **Selesaikan Tugas** untuk membuka halaman penuh `FormPenyelesaianScreen`.
@@ -237,7 +237,7 @@ Agar seluruh anggota tim bisa mengerjakan tugas secara bersamaan tanpa saling me
 * [x] `widgets/bottom_navbar.dart` (Navigasi bawah reusable lintas role dengan tombol aksi tengah & indikator *unread* notifikasi)
 * [x] `widgets/resolution_action_bar.dart` (Tombol & dialog Konfirmasi Selesai / Belum Beres bersama Pelapor & Admin — *tersambung ke `ReportService`*)
 * [x] `widgets/status_badge.dart` (`StatusBadge`, `PriorityBadge`, & helper warna status/prioritas)
-* [x] `widgets/report_card.dart` (Kartu ringkasan laporan reusable untuk daftar, *Overdue SLA*, & aktivitas terbaru)
+* [x] `widgets/report_card.dart` (Kartu ringkasan laporan reusable untuk daftar, *Overdue SLA*, & aktivitas terbaru, mendukung `showTechnician`)
 * [ ] `widgets/base64_image_viewer.dart` (Komponen render gambar dari string Base64 + tampilan saat error/kosong)
 
 ### Jalur C — Modul Autentikasi & Lintas Role (`screens/auth/` & `screens/shared/`)
@@ -246,10 +246,10 @@ Agar seluruh anggota tim bisa mengerjakan tugas secara bersamaan tanpa saling me
 * [x] `screens/auth/email_verification_screen.dart` (Halaman tunggu verifikasi email & kirim ulang tautan)
 * [x] `screens/auth/auth_wrapper.dart` (*Auto-routing* sesuai verifikasi email & `user.role`, serta siklus hidup listener notifikasi *foreground*)
 * [x] `screens/shared/scan_qr_screen.dart` (Pemindai kamera QR lintas role & validasi prefix `ASSET:` / `USER:`)
-* [x] `screens/shared/detail_laporan_screen.dart` (Struktur inti lintas role, *zoom* foto, timeline status, & anti-loop `fromAssetHistory`; aksi Admin & `ResolutionActionBar` sudah tersambung Firestore, aksi Pelapor & Teknisi siap disambungkan)
+* [x] `screens/shared/detail_laporan_screen.dart` (Struktur inti lintas role, *zoom* foto, timeline status, aman inset navbar HP, & anti-loop `fromAssetHistory`; aksi Admin, Teknisi, & `ResolutionActionBar` tersambung Firestore)
 * [x] `screens/shared/history_aset_screen.dart` (Tersambung Firestore *real-time*, filter status, navigasi ke `DetailLaporanScreen` & `TambahAsetScreen` *pre-filled*; sisa `// TODO` sambung tombol Pelapor ke `FormPengaduanScreen`)
 * [x] `screens/shared/notification_screen.dart` (Daftar notifikasi *real-time*, filter belum dibaca, tandai dibaca, & navigasi ke `DetailLaporanScreen`)
-* [x] `screens/shared/profile_screen.dart` (Info profil, edit nama & foto, preferensi notifikasi + izin OS, QR Code profil `USER:<uid>`, & logout)
+* [x] `screens/shared/profile_screen.dart` (Info profil, edit nama & foto, preferensi notifikasi + izin OS, QR Code profil `USER:<uid>`, bantuan, & logout)
 
 ### Jalur D — Modul Pelapor (`screens/pelapor/`)
 
@@ -265,7 +265,7 @@ Agar seluruh anggota tim bisa mengerjakan tugas secara bersamaan tanpa saling me
 * [x] `screens/admin/widgets/dashboard_hero_illustration.dart` (Sub-widget ilustrasi hero khusus `AdminDashboardScreen`)
 * [x] `screens/admin/widgets/teknisi_cards.dart` & `teknisi_sheets.dart` (Sub-widget kartu, avatar, & *bottom sheet* khusus `KelolaTeknisiScreen`)
 * [x] `screens/admin/admin_main_screen.dart` (*Shell* utama dengan `IndexedStack`, `BottomNavbar`, 4 tab tersambung penuh, & sinkronisasi filter status dari Dashboard)
-* [x] `screens/admin/admin_dashboard_screen.dart` (Tersambung `ReportService`: statistik tiket, daftar *Overdue SLA*, & aktivitas terbaru via `ReportCard`)
+* [x] `screens/admin/admin_dashboard_screen.dart` (Tersambung `ReportService`: statistik tiket 3 kolom, daftar *Overdue SLA*, & aktivitas terbaru via `ReportCard`)
 * [x] `screens/admin/kelola_laporan_screen.dart` (Tersambung `ReportService`: filter status, gedung, ruangan, prioritas, & daftar tiket via `ReportCard`)
 * [x] `screens/admin/kelola_aset_screen.dart` (Daftar master aset, filter berjenjang Gedung/Ruangan/Kategori termasuk `Tanpa Ruangan`, & pintasan QR)
 * [x] `screens/admin/tambah_aset_screen.dart` (Form tambah aset satuan & batch multi-item `#` dengan `Gedung` wajib, `Ruangan` opsional, & `Autocomplete` lokasi)
@@ -274,8 +274,9 @@ Agar seluruh anggota tim bisa mengerjakan tugas secara bersamaan tanpa saling me
 
 ### Jalur F — Modul Teknisi (`screens/teknisi/`)
 
-* [x] `screens/teknisi/widgets/teknisi_report_actions.dart` (Tombol Mulai Kerjakan & Selesaikan Tugas — *UI-only, siap disambungkan ke `ReportService` & `FormPenyelesaianScreen`*)
-* [ ] `screens/teknisi/teknisi_main_screen.dart` (*Shell* utama dengan `IndexedStack` & `BottomNavbar` untuk tab Teknisi)
-* [ ] `screens/teknisi/teknisi_home_screen.dart` (Ringkasan tugas pribadi & daftar urut batas SLA terdekat)
-* [ ] `screens/teknisi/daftar_tugas_screen.dart` (Daftar tugas teknisi + filter status & gedung)
-* [ ] `screens/teknisi/form_penyelesaian_screen.dart` (Form unggah foto sesudah perbaikan & catatan tindakan)
+* [x] `screens/teknisi/widgets/teknisi_home_components.dart` (Sub-widget kartu ringkasan tugas ringkas, ilustrasi header, & *empty state* `TeknisiHomeScreen`)
+* [x] `screens/teknisi/widgets/teknisi_report_actions.dart` (Tersambung `ReportService`, `StorageService`, & `FormPenyelesaianScreen`: tombol Mulai Kerjakan & Selesaikan Tugas)
+* [x] `screens/teknisi/teknisi_main_screen.dart` (*Shell* utama dengan `IndexedStack`, `BottomNavbar`, *stream* `ReportModel`, & sinkronisasi filter status dari Beranda)
+* [x] `screens/teknisi/teknisi_home_screen.dart` (Ringkasan tugas pribadi dapat diketuk & daftar tugas aktif urut batas SLA terdekat via `ReportCard`)
+* [x] `screens/teknisi/daftar_tugas_screen.dart` (Daftar tugas teknisi via `ReportCard` + filter status, gedung, pencarian, & urut SLA)
+* [x] `screens/teknisi/form_penyelesaian_screen.dart` (Form unggah foto sesudah perbaikan & catatan tindakan berbasis `ReportModel`)

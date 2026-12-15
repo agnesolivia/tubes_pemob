@@ -8,8 +8,6 @@ import 'package:tubes_pemob/models/user_model.dart';
 import 'package:tubes_pemob/services/auth_service.dart';
 import 'package:tubes_pemob/services/notification_service.dart';
 import 'package:tubes_pemob/services/storage_service.dart';
-import 'package:tubes_pemob/models/report_model.dart';
-import 'package:tubes_pemob/services/report_service.dart';
 
 class _ProfileColors {
   static const primary = AppColors.primaryBlue;
@@ -28,7 +26,17 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  Stream<UserModel?>? _userStream;
   bool _isLoggingOut = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final uid = AuthService.instance.currentUser?.uid;
+    if (uid != null && uid.isNotEmpty) {
+      _userStream = AuthService.instance.streamUserData(uid);
+    }
+  }
 
   String _getInitial(String nama) {
     final trimmed = nama.trim();
@@ -38,15 +46,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _showSnackBar(String message, {bool isError = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message, style: GoogleFonts.plusJakartaSans()),
-        backgroundColor: isError
-            ? _ProfileColors.danger
-            : _ProfileColors.primary,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message, style: GoogleFonts.plusJakartaSans()),
+          backgroundColor: isError
+              ? _ProfileColors.danger
+              : _ProfileColors.primary,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
   }
 
   Future<void> _pickPhoto(ImageSource source) async {
@@ -474,10 +484,50 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  void _showHelpDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'Bantuan & Kontak Admin',
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 16,
+            fontWeight: FontWeight.w800,
+            color: _ProfileColors.textDark,
+          ),
+        ),
+        content: Text(
+          'Jika mengalami kendala terkait akun, pemindaian QR, atau penanganan laporan fasilitas kampus, silakan hubungi pengelola Sarana & Prasarana kampus atau tunjukkan QR Profil kamu ke Admin.',
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 12.5,
+            color: _ProfileColors.textGrey,
+            height: 1.5,
+          ),
+        ),
+        actions: [
+          ElevatedButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _ProfileColors.primary,
+              foregroundColor: AppColors.white,
+              elevation: 0,
+            ),
+            child: Text(
+              'Mengerti',
+              style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _confirmAndLogout() async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(
           'Keluar dari Akun?',
           style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),
@@ -496,6 +546,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: _ProfileColors.danger,
               foregroundColor: AppColors.white,
+              elevation: 0,
             ),
             child: Text(
               'Keluar',
@@ -525,8 +576,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final currentUser = AuthService.instance.currentUser;
 
-    if (currentUser == null) {
+    if (currentUser == null || _userStream == null) {
       return Scaffold(
+        backgroundColor: _ProfileColors.background,
         body: Center(
           child: Text(
             'Pengguna belum masuk.',
@@ -537,7 +589,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     return StreamBuilder<UserModel?>(
-      stream: AuthService.instance.streamUserData(currentUser.uid),
+      stream: _userStream,
       builder: (context, snapshot) {
         final user =
             snapshot.data ??
@@ -552,22 +604,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle.light.copyWith(
             statusBarColor: Colors.transparent,
+            systemNavigationBarColor: AppColors.white,
+            systemNavigationBarIconBrightness: Brightness.dark,
           ),
           child: Scaffold(
             backgroundColor: Colors.transparent,
             body: Stack(
               children: [
-                // Background gradasi bagian bawah
-                  Positioned.fill(
-                    child: DecoratedBox(
-                    decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
+                // Background gradasi atas
+                const Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.centerLeft,
+                        end: Alignment.centerRight,
                         colors: [
-                        Color(0xFF173B6C),
-                        Color(0xFF2563EB),
-                        Color(0xFF0F766E),
+                          Color(0xFF173B6C),
+                          Color(0xFF2563EB),
+                          Color(0xFF0F766E),
                         ],
                         stops: [0.0, 0.5, 1.0],
                       ),
@@ -575,7 +629,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
 
-                // 1. Gambar Gelombang Biru Atas
+                // Gambar gelombang atas
                 Positioned(
                   top: 0,
                   left: 0,
@@ -584,10 +638,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     'assets/images/wave_top.png',
                     width: double.infinity,
                     fit: BoxFit.fitWidth,
+                    errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                   ),
                 ),
 
-                // 2. Tata Letak Utama (Header + Konten Putih)
+                // Tata letak utama (Header + Konten Putih)
                 Column(
                   children: [
                     _buildHeader(user),
@@ -607,17 +662,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             topRight: Radius.circular(30),
                           ),
                           child: ListView(
+                            physics: const BouncingScrollPhysics(),
                             padding: const EdgeInsets.fromLTRB(16, 20, 16, 105),
                             children: [
                               _buildProfileCard(user),
                               const SizedBox(height: 18),
-
-                              if (user.role == UserRole.pelapor) ...[
-                                _buildReportSummary(user.uid),
-                                const SizedBox(height: 18),
-                              ],
-
                               _buildSettings(user),
+                              const SizedBox(height: 22),
+                              _buildLogoutButton(),
                             ],
                           ),
                         ),
@@ -633,29 +685,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  
-// HEADER
-Widget _buildHeader(UserModel user) {
-  final subtitle = switch (user.role) {
-    UserRole.pelapor => 'Informasi akun',
-    UserRole.admin => 'Informasi akun & pengaturan admin',
-    UserRole.teknisi => 'Informasi akun & pengaturan teknisi',
-  };
+  // HEADER
+  Widget _buildHeader(UserModel user) {
+    final subtitle = switch (user.role) {
+      UserRole.pelapor => 'Informasi akun',
+      UserRole.admin => 'Informasi akun & pengaturan admin',
+      UserRole.teknisi => 'Informasi akun & pengaturan teknisi',
+    };
 
-  return Container(
-    decoration: const BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.centerLeft,
-        end: Alignment.centerRight,
-        colors: [
-          Color(0xFF173B6C), // Navy
-          Color(0xFF2563EB), // Royal Blue
-          Color(0xFF0F766E), // Teal
-        ],
-        stops: [0.0, 0.5, 1.0],
-      ),
-    ),
-    child: SafeArea(
+    return SafeArea(
       bottom: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
@@ -708,9 +746,8 @@ Widget _buildHeader(UserModel user) {
           ],
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   // PROFILE CARD
   Widget _buildProfileCard(UserModel user) {
@@ -860,114 +897,6 @@ Widget _buildHeader(UserModel user) {
     );
   }
 
-  // RINGKASAN LAPORAN
-  Widget _buildReportSummary(String userId) {
-    return StreamBuilder<List<ReportModel>>(
-      stream: ReportService.instance.streamReportsByPelapor(userId),
-      builder: (context, snapshot) {
-        if (snapshot.hasError) {
-          return const SizedBox.shrink();
-        }
-
-        final reports = snapshot.data ?? [];
-
-        final menunggu = reports
-            .where((r) => r.status == ReportStatus.reported)
-            .length;
-
-        final diproses = reports
-            .where(
-              (r) =>
-                  r.status == ReportStatus.verified ||
-                  r.status == ReportStatus.assigned ||
-                  r.status == ReportStatus.inProgress,
-            )
-            .length;
-
-        final selesai = reports
-            .where((r) => r.status == ReportStatus.resolved)
-            .length;
-
-        final ditolak = reports
-            .where((r) => r.status == ReportStatus.rejected)
-            .length;
-
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _sectionTitle('Ringkasan Laporan'),
-            const SizedBox(height: 10),
-            _card(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Total Laporan',
-                        style: GoogleFonts.plusJakartaSans(
-                          color: _ProfileColors.textGrey,
-                          fontSize: 13,
-                        ),
-                      ),
-                      Text(
-                        '${reports.length}',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                          color: _ProfileColors.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Divider(height: 24),
-                  _summaryRow('Menunggu', menunggu, Colors.orange),
-                  _summaryRow('Diproses', diproses, Colors.blue),
-                  _summaryRow('Selesai', selesai, Colors.green),
-                  _summaryRow('Ditolak', ditolak, Colors.red),
-                ],
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _summaryRow(String label, int count, Color color) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        children: [
-          Container(
-            width: 9,
-            height: 9,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              label,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 13,
-                color: _ProfileColors.textDark,
-              ),
-            ),
-          ),
-          Text(
-            '$count',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: _ProfileColors.textDark,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   // PENGATURAN
   Widget _buildSettings(UserModel user) {
     return Column(
@@ -1012,7 +941,6 @@ Widget _buildHeader(UserModel user) {
                               enabled: value,
                             );
                         if (!ok && mounted) {
-                          ScaffoldMessenger.of(context).hideCurrentSnackBar();
                           _showSnackBar(
                             'Izin notifikasi dinonaktifkan. Aktifkan di Pengaturan HP > Aplikasi > SnaFix.',
                             isError: true,
@@ -1029,14 +957,12 @@ Widget _buildHeader(UserModel user) {
                   icon: Icons.info_outline,
                   title: 'Bantuan & Kontak Admin',
                   subtitle: 'Hubungi Admin jika terdapat kendala',
-                  onTap: () {},
+                  onTap: _showHelpDialog,
                 ),
               ],
             ],
           ),
         ),
-        const SizedBox(height: 20),
-        _buildLogoutButton(),
       ],
     );
   }
@@ -1098,6 +1024,7 @@ Widget _buildHeader(UserModel user) {
   // LOGOUT
   Widget _buildLogoutButton() {
     return SizedBox(
+      width: double.infinity,
       height: 48,
       child: OutlinedButton.icon(
         onPressed: _isLoggingOut ? null : _confirmAndLogout,
@@ -1211,6 +1138,7 @@ class _EditNameDialogState extends State<_EditNameDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(
         'Edit Nama Profil',
         style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700),

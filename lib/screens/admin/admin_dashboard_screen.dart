@@ -30,6 +30,10 @@ class AdminDashboardScreen extends StatefulWidget {
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   static const int _resolvedWindowDays = 30;
 
+  static const Color _navyPrimary = Color(0xFF173B6C);
+  static const Color _royalBlue = Color(0xFF2563EB);
+  static const Color _greenSuccess = Color(0xFF15803D);
+
   late final Stream<List<ReportModel>> _reportsStream;
   Stream<UserModel?>? _userStream;
 
@@ -132,7 +136,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFF173B6C),
+        backgroundColor: _navyPrimary,
         body: Stack(
           children: [
             Positioned(
@@ -146,7 +150,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 errorBuilder: (_, __, ___) => const SizedBox.shrink(),
               ),
             ),
-
             CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(
                 parent: BouncingScrollPhysics(),
@@ -189,7 +192,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       pinned: true,
       elevation: 0,
       scrolledUnderElevation: 0,
-      backgroundColor: const Color(0xFF173B6C),
+      backgroundColor: _navyPrimary,
       automaticallyImplyLeading: false,
       toolbarHeight: 64,
       titleSpacing: 22,
@@ -248,7 +251,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF2563EB),
+                    color: _royalBlue,
                     shape: BoxShape.circle,
                     border: Border.all(
                       color: AppColors.white.withValues(alpha: 0.4),
@@ -362,7 +365,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             child: _AdminQuickActionCard(
               title: 'Kelola Teknisi',
               icon: Icons.engineering_rounded,
-              color: const Color(0xFF173B6C),
+              color: _navyPrimary,
               onTap: _onManageTechniciansPressed,
             ),
           ),
@@ -371,7 +374,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             child: _AdminQuickActionCard(
               title: 'Kelola Aset',
               icon: Icons.inventory_2_outlined,
-              color: const Color(0xFF2563EB),
+              color: _royalBlue,
               onTap: _onManageAssetsPressed,
             ),
           ),
@@ -389,7 +392,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           return const Padding(
             padding: EdgeInsets.symmetric(vertical: 64),
             child: Center(
-              child: CircularProgressIndicator(color: AppColors.primaryBlue),
+              child: CircularProgressIndicator(color: _royalBlue),
             ),
           );
         }
@@ -486,46 +489,51 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.primaryBlue,
+                  color: _royalBlue,
                 ),
               ),
             ),
           ],
         ),
-
         const SizedBox(height: 12),
-        Column(
+        Row(
           children: [
-            _SummaryTicketCard(
-              badgeText: 'Dilaporkan',
-              badgeBgColor: const Color(0xFF2563EB),
-              badgeTextColor: Colors.white,
-              count: '$reportedCount',
-              periodLabel: 'Aktif',
-              icon: Icons.campaign_outlined,
-              onTap: () =>
-                  _openTickets(statusFilter: ReportStatus.reported.value),
+            Expanded(
+              child: _SummaryTicketCard(
+                badgeText: 'Dilaporkan',
+                badgeBgColor: const Color(0xFFDBEAFE),
+                badgeTextColor: _royalBlue,
+                count: '$reportedCount',
+                periodLabel: 'Aktif',
+                icon: Icons.campaign_outlined,
+                onTap: () =>
+                    _openTickets(statusFilter: ReportStatus.reported.value),
+              ),
             ),
-            const SizedBox(height: 12),
-            _SummaryTicketCard(
-              badgeText: 'Diproses',
-              badgeBgColor: const Color(0xFF173B6C),
-              badgeTextColor: Colors.white,
-              count: '$processingCount',
-              periodLabel: 'Aktif',
-              icon: Icons.handyman_outlined,
-              onTap: () => _openTickets(),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _SummaryTicketCard(
+                badgeText: 'Diproses',
+                badgeBgColor: const Color(0xFFE6ECF5),
+                badgeTextColor: _navyPrimary,
+                count: '$processingCount',
+                periodLabel: 'Aktif',
+                icon: Icons.handyman_outlined,
+                onTap: () => _openTickets(),
+              ),
             ),
-            const SizedBox(height: 12),
-            _SummaryTicketCard(
-              badgeText: 'Selesai',
-              badgeBgColor: const Color(0xFF15803D),
-              badgeTextColor: Colors.white,
-              count: '$resolvedRecentCount',
-              periodLabel: '$_resolvedWindowDays hari',
-              icon: Icons.check_circle_outline_rounded,
-              onTap: () =>
-                  _openTickets(statusFilter: ReportStatus.resolved.value),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _SummaryTicketCard(
+                badgeText: 'Selesai',
+                badgeBgColor: const Color(0xFFDCFCE7),
+                badgeTextColor: _greenSuccess,
+                count: '$resolvedRecentCount',
+                periodLabel: '$_resolvedWindowDays hari',
+                icon: Icons.check_circle_outline_rounded,
+                onTap: () =>
+                    _openTickets(statusFilter: ReportStatus.resolved.value),
+              ),
             ),
           ],
         ),
@@ -561,7 +569,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 15.5,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF173B6C),
+                      color: _navyPrimary,
                     ),
                   ),
                   if (overdueReports.isNotEmpty) ...[
@@ -597,7 +605,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF2563EB),
+                      color: _royalBlue,
                     ),
                   ),
                 ),
@@ -644,7 +652,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 15.5,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF173B6C),
+                  color: _navyPrimary,
                 ),
               ),
               GestureDetector(
@@ -654,7 +662,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF2563EB),
+                    color: _royalBlue,
                   ),
                 ),
               ),
@@ -667,7 +675,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               title: 'Belum ada aktivitas terbaru',
               description:
                   'Aktivitas laporan dan penanganan fasilitas akan ditampilkan di sini.',
-              iconColor: AppColors.primaryBlue,
+              iconColor: _royalBlue,
               backgroundColor: Color(0xFFF2F7FF),
             )
           else
@@ -761,65 +769,69 @@ class _SummaryTicketCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final lighterColor = Color.lerp(badgeBgColor, Colors.white, 0.18)!;
-
     return Material(
-      borderRadius: BorderRadius.circular(18),
+      color: AppColors.white,
+      borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 13),
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [badgeBgColor, lighterColor],
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: const Color(0xFFEBF0F7),
+              width: 1,
             ),
-            borderRadius: BorderRadius.circular(18),
             boxShadow: [
               BoxShadow(
-                color: badgeBgColor.withValues(alpha: 0.22),
+                color: const Color(0xFF0F172A).withValues(alpha: 0.03),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
             ],
           ),
-          child: Row(
+          child: Column(
             children: [
-              Icon(icon, size: 30, color: badgeTextColor),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      badgeText,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: badgeTextColor,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      periodLabel,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: badgeTextColor.withValues(alpha: 0.85),
-                      ),
-                    ),
-                  ],
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                decoration: BoxDecoration(
+                  color: badgeBgColor,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  badgeText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: badgeTextColor,
+                  ),
                 ),
               ),
+              const SizedBox(height: 9),
+              Icon(
+                icon,
+                size: 23,
+                color: badgeTextColor,
+              ),
+              const SizedBox(height: 5),
               Text(
                 count,
                 style: GoogleFonts.plusJakartaSans(
-                  fontSize: 28,
+                  fontSize: 22,
                   fontWeight: FontWeight.w800,
-                  color: badgeTextColor,
+                  color: const Color(0xFF0A0D14),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                periodLabel,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textSecondary,
                 ),
               ),
             ],

@@ -35,7 +35,7 @@ lib/
 │   ├── bottom_navbar.dart                         # Navigasi bawah reusable lintas role dengan tombol aksi tengah & indikator unread notifikasi
 │   ├── resolution_action_bar.dart                 # Tombol & dialog Konfirmasi Selesai / Belum Beres (Pelapor & Admin)
 │   ├── status_badge.dart                          # StatusBadge, PriorityBadge, & helper warna status/prioritas
-│   ├── report_card.dart                           # Kartu ringkasan laporan reusable (daftar, overdue SLA, & aktivitas)
+│   ├── report_card.dart                           # Kartu ringkasan laporan reusable lintas role (daftar, overdue SLA, & aktivitas)
 │   └── base64_image_viewer.dart                   # Komponen render gambar dari string Base64 + fallback error
 │
 └── screens/                                       # Seluruh halaman penuh (Scaffold) & sub-widget khusus role
@@ -76,10 +76,11 @@ lib/
     │
     └── teknisi/                                   # Khusus Petugas Perbaikan Lapangan
         ├── widgets/
+        │   ├── teknisi_home_components.dart       # Kartu ringkasan tugas, ilustrasi header, & empty state TeknisiHomeScreen
         │   └── teknisi_report_actions.dart        # Tombol Mulai Kerjakan & Selesaikan Tugas di DetailLaporanScreen
         ├── teknisi_main_screen.dart               # Shell utama dengan IndexedStack & BottomNavbar tab Teknisi
-        ├── teknisi_home_screen.dart               # Ringkasan tugas aktif & daftar prioritas SLA terdekat
-        ├── daftar_tugas_screen.dart               # Daftar lengkap tugas yang ditugaskan ke teknisi terkait
+        ├── teknisi_home_screen.dart               # Ringkasan tugas aktif & daftar prioritas SLA terdekat (via ReportCard)
+        ├── daftar_tugas_screen.dart               # Daftar lengkap tugas yang ditugaskan ke teknisi terkait (via ReportCard)
         └── form_penyelesaian_screen.dart          # Form upload foto sesudah perbaikan & catatan tindakan
 ```
 
@@ -110,7 +111,7 @@ Satu-satunya lapisan yang boleh memanggil `FirebaseFirestore`, `FirebaseAuth`, a
 Berisi komponen UI tanpa `Scaffold` yang digunakan di lebih dari satu halaman atau lintas role:
 
 * **`status_badge.dart`:** Menyediakan `StatusBadge`, `PriorityBadge`, `ReportBadgeChip`, serta helper warna terpusat untuk `ReportStatus` dan `ReportPriority`.
-* **`report_card.dart`:** Kartu ringkasan laporan reusable untuk daftar tiket semua role (`ReportCard`), peringatan *Overdue SLA* (`ReportCard.overdue`), dan aktivitas terbaru (`ReportCard.activity`).
+* **`report_card.dart`:** Kartu ringkasan laporan reusable untuk daftar tiket semua role (`ReportCard`, mendukung opsi `showTechnician`), peringatan *Overdue SLA* (`ReportCard.overdue`), dan aktivitas terbaru (`ReportCard.activity`).
 * **`resolution_action_bar.dart`:** Tombol serta dialog **Konfirmasi Selesai / Belum Beres** yang dipakai bersama oleh Pelapor dan Admin.
 * **`bottom_navbar.dart`:** Navigasi bawah lintas role beserta indikator notifikasi belum dibaca (*unread*) secara *real-time*.
 
@@ -119,7 +120,7 @@ Berisi komponen UI tanpa `Scaffold` yang digunakan di lebih dari satu halaman at
 Berisi tampilan halaman penuh (`Scaffold`). Dikelompokkan berdasarkan aktor pengguna agar setiap anggota tim bisa fokus mengerjakan foldernya masing-masing tanpa saling menimpa file.
 
 * **Pola Shell `*MainScreen` & `IndexedStack`:** Setiap role memiliki satu halaman induk (`PelaporMainScreen`, `AdminMainScreen`, dan `TeknisiMainScreen`) yang memegang `Scaffold`, `BottomNavbar`, dan `IndexedStack`. Keempat halaman tab utama (*Beranda*, *Riwayat/Tiket/Tugas*, *Notifikasi*, *Profil*) **tidak memasang `bottomNavigationBar` sendiri** agar navbar tetap diam di tempat (tidak ikut berkedip/tergeser) saat berpindah tab dan `ProfileScreen` dapat dipakai bersama lintas role tanpa duplikasi kode.
-* **Pola Pemisahan Sub-Widget & Aksi per Role (`screens/<role>/widgets/`):** Halaman `screens/shared/detail_laporan_screen.dart` hanya menangani struktur konten yang seragam untuk semua role (header aset, status & SLA, foto sebelum/sesudah dengan *zoom*, tombol riwayat aset, dan timeline status). Seluruh tombol aksi *sticky bottom bar* beserta modal/dialog khususnya dipisahkan ke `screens/<role>/widgets/*_report_actions.dart` (`pelapor_report_actions.dart`, `admin_report_actions.dart`, `teknisi_report_actions.dart`). Sub-widget khusus satu role (seperti `dashboard_hero_illustration.dart`, `teknisi_cards.dart`, dan `teknisi_sheets.dart`) juga diletakkan di subfolder `widgets/` milik role terkait agar file halaman utama tetap ringkas dan minim *merge conflict*.
+* **Pola Pemisahan Sub-Widget & Aksi per Role (`screens/<role>/widgets/`):** Halaman `screens/shared/detail_laporan_screen.dart` hanya menangani struktur konten yang seragam untuk semua role (header aset, status & SLA, foto sebelum/sesudah dengan *zoom*, tombol riwayat aset, dan timeline status). Seluruh tombol aksi *sticky bottom bar* beserta modal/dialog khususnya dipisahkan ke `screens/<role>/widgets/*_report_actions.dart` (`pelapor_report_actions.dart`, `admin_report_actions.dart`, `teknisi_report_actions.dart`). Sub-widget khusus satu role (seperti `dashboard_hero_illustration.dart`, `teknisi_cards.dart`, `teknisi_sheets.dart`, dan `teknisi_home_components.dart`) juga diletakkan di subfolder `widgets/` milik role terkait agar file halaman utama tetap ringkas dan minim *merge conflict*.
 * **Pemindai QR Lintas Role (`screens/shared/scan_qr_screen.dart`):** Satu halaman pemindai kamera bersama yang mendukung mode pemindaian berdasarkan peran pemanggil (Pelapor memindai `ASSET:<id>` untuk melapor, Admin memindai `USER:<uid>` untuk aktivasi teknisi maupun `ASSET:<id>` untuk cek histori aset, dan Teknisi memindai `ASSET:<id>` untuk mengakses riwayat & tiket fasilitas di lapangan).
 
 ## 3. Alur Inti & Skenario Lintas Role
@@ -195,7 +196,7 @@ Proyek ini menggunakan **4 koleksi sejajar (*root collections*)** tanpa *subcoll
 
 1. **Penamaan File & Variabel:**
    * Nama file halaman penuh wajib `snake_case`, menyertakan peran/fungsinya, dan berakhiran `_screen.dart` untuk seluruh halaman di `screens/` (contoh: `pelapor_home_screen.dart`, `history_aset_screen.dart`, `detail_aset_screen.dart`).
-   * Komponen sub-UI khusus role yang berada di `screens/<role>/widgets/` **tidak** memakai akhiran `_screen.dart`, melainkan akhiran sesuai fungsinya (contoh: `admin_report_actions.dart`, `pelapor_report_actions.dart`, `teknisi_report_actions.dart`, `dashboard_hero_illustration.dart`, `teknisi_cards.dart`, `teknisi_sheets.dart`).
+   * Komponen sub-UI khusus role yang berada di `screens/<role>/widgets/` **tidak** memakai akhiran `_screen.dart`, melainkan akhiran sesuai fungsinya (contoh: `admin_report_actions.dart`, `pelapor_report_actions.dart`, `teknisi_report_actions.dart`, `dashboard_hero_illustration.dart`, `teknisi_cards.dart`, `teknisi_sheets.dart`, `teknisi_home_components.dart`).
    * Nama *class* wajib `PascalCase` sesuai nama file (contoh: `PelaporHomeScreen`, `HistoryAssetScreen`, `AdminReportActions`, `ReportCard`).
 2. **Alur Branch & Commit:**
    * Jangan *push* fitur setengah jadi langsung ke `main`.

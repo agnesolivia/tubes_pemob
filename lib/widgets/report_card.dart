@@ -19,24 +19,28 @@ enum _ReportCardVariant { compact, overdue, activity }
 class ReportCard extends StatelessWidget {
   final ReportModel report;
   final VoidCallback onTap;
+  final bool showTechnician;
   final _ReportCardVariant _variant;
 
   const ReportCard({
     super.key,
     required this.report,
     required this.onTap,
+    this.showTechnician = true,
   }) : _variant = _ReportCardVariant.compact;
 
   const ReportCard.overdue({
     super.key,
     required this.report,
     required this.onTap,
+    this.showTechnician = true,
   }) : _variant = _ReportCardVariant.overdue;
 
   const ReportCard.activity({
     super.key,
     required this.report,
     required this.onTap,
+    this.showTechnician = true,
   }) : _variant = _ReportCardVariant.activity;
 
   static const List<String> _months = [
@@ -118,10 +122,11 @@ class ReportCard extends StatelessWidget {
             ),
             boxShadow: [
               BoxShadow(
-                color: (isAlertBorder
-                        ? const Color(0xFFDC2626)
-                        : const Color(0xFF0F172A))
-                    .withValues(alpha: 0.03),
+                color:
+                    (isAlertBorder
+                            ? const Color(0xFFDC2626)
+                            : const Color(0xFF0F172A))
+                        .withValues(alpha: 0.03),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -163,7 +168,7 @@ class ReportCard extends StatelessWidget {
               _buildLocationRow(),
               const SizedBox(height: 6),
 
-              // 4. RINGKASAN KONTEKSTUAL (tanpa nama pelapor)
+              // 4. RINGKASAN KONTEKSTUAL
               _buildFooterContent(),
             ],
           ),
@@ -175,64 +180,59 @@ class ReportCard extends StatelessWidget {
   Widget _buildHeaderRow() {
     final badges = switch (_variant) {
       _ReportCardVariant.compact => <Widget>[
-          StatusBadge(status: report.status),
-          if (report.prioritas != null)
-            PriorityBadge(priority: report.prioritas!),
-          if (report.isOverdue)
-            const ReportBadgeChip(
-              label: 'Overdue',
-              backgroundColor: AppColors.statusRejectedBg,
-              foregroundColor: AppColors.statusRejectedText,
-            ),
-          if (!report.hasRegisteredAsset)
-            const ReportBadgeChip(
-              label: 'Belum Terdaftar',
-              backgroundColor: AppColors.statusProcessBg,
-              foregroundColor: AppColors.statusProcessText,
-            ),
-          if (report.isConfirmed)
-            const ReportBadgeChip(
-              label: 'Terkonfirmasi',
-              backgroundColor: AppColors.inputFill,
-              foregroundColor: AppColors.primaryBlue,
-            )
-          else if (report.isAwaitingConfirmation)
-            const ReportBadgeChip(
-              label: 'Perlu Konfirmasi',
-              backgroundColor: AppColors.statusProcessBg,
-              foregroundColor: AppColors.statusProcessText,
-            ),
-        ],
-      _ReportCardVariant.overdue => <Widget>[
-          ReportBadgeChip(
-            label: _overdueLabel(report.deadlineAt),
-            icon: Icons.access_time_filled_rounded,
+        StatusBadge(status: report.status),
+        if (report.prioritas != null) PriorityBadge(priority: report.prioritas!),
+        if (report.isOverdue)
+          const ReportBadgeChip(
+            label: 'Overdue',
             backgroundColor: AppColors.statusRejectedBg,
             foregroundColor: AppColors.statusRejectedText,
           ),
-          StatusBadge(status: report.status),
-        ],
+        if (!report.hasRegisteredAsset)
+          const ReportBadgeChip(
+            label: 'Belum Terdaftar',
+            backgroundColor: AppColors.statusProcessBg,
+            foregroundColor: AppColors.statusProcessText,
+          ),
+        if (report.isConfirmed)
+          const ReportBadgeChip(
+            label: 'Terkonfirmasi',
+            backgroundColor: AppColors.inputFill,
+            foregroundColor: AppColors.primaryBlue,
+          )
+        else if (report.isAwaitingConfirmation)
+          const ReportBadgeChip(
+            label: 'Perlu Konfirmasi',
+            backgroundColor: AppColors.statusProcessBg,
+            foregroundColor: AppColors.statusProcessText,
+          ),
+      ],
+      _ReportCardVariant.overdue => <Widget>[
+        ReportBadgeChip(
+          label: _overdueLabel(report.deadlineAt),
+          icon: Icons.access_time_filled_rounded,
+          backgroundColor: AppColors.statusRejectedBg,
+          foregroundColor: AppColors.statusRejectedText,
+        ),
+        StatusBadge(status: report.status),
+      ],
       _ReportCardVariant.activity => <Widget>[
-          StatusBadge(status: report.status),
-          if (report.isAwaitingConfirmation)
-            const ReportBadgeChip(
-              label: 'Perlu Konfirmasi',
-              backgroundColor: AppColors.statusProcessBg,
-              foregroundColor: AppColors.statusProcessText,
-              fontSize: 9.5,
-            ),
-        ],
+        StatusBadge(status: report.status),
+        if (report.isAwaitingConfirmation)
+          const ReportBadgeChip(
+            label: 'Perlu Konfirmasi',
+            backgroundColor: AppColors.statusProcessBg,
+            foregroundColor: AppColors.statusProcessText,
+            fontSize: 9.5,
+          ),
+      ],
     };
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: Wrap(
-            spacing: 6,
-            runSpacing: 5,
-            children: badges,
-          ),
+          child: Wrap(spacing: 6, runSpacing: 5, children: badges),
         ),
         const SizedBox(width: 8),
         Padding(
@@ -318,7 +318,7 @@ class ReportCard extends StatelessWidget {
                 color: AppColors.textSecondary,
               ),
             ),
-            if (hasTeknisi) ...[
+            if (showTechnician && hasTeknisi) ...[
               const SizedBox(height: 5),
               Row(
                 children: [

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:tubes_pemob/constants/app_colors.dart';
 import 'package:tubes_pemob/models/report_model.dart';
-import 'package:tubes_pemob/models/technician_task_item.dart';
 import 'package:tubes_pemob/models/user_model.dart';
 import 'package:tubes_pemob/screens/teknisi/form_penyelesaian_screen.dart';
 import 'package:tubes_pemob/services/auth_service.dart';
@@ -19,7 +18,7 @@ class TeknisiReportActions extends StatefulWidget {
   /// Data tiket. Wajib diisi agar tombol tersambung ke ReportService.
   final ReportModel? report;
 
-  /// Override opsional (mis. untuk mode legacy/preview).
+  /// Override opsional (mis. untuk mode preview/pengujian).
   final VoidCallback? onStartWork;
   final VoidCallback? onCompleteWork;
 
@@ -56,7 +55,7 @@ class _TeknisiReportActionsState extends State<TeknisiReportActions> {
           ),
           backgroundColor: isError
               ? const Color(0xFFDC2626)
-              : AppColors.primaryBlue,
+              : const Color(0xFF15803D),
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -116,15 +115,15 @@ class _TeknisiReportActionsState extends State<TeknisiReportActions> {
       context,
       MaterialPageRoute(
         builder: (_) => FormPenyelesaianScreen(
-          task: TechnicianTaskItem.fromReport(report),
-          onSubmit: (task, fotoSesudah, catatan) async {
+          report: report,
+          onSubmit: (submittedReport, fotoSesudah, catatan) async {
             final teknisi = await _currentTeknisi();
             final fotoBase64 = await StorageService.instance.compressPickedFile(
               fotoSesudah,
             );
 
             await ReportService.instance.completeWork(
-              report: report,
+              report: submittedReport,
               fotoSesudahBase64: fotoBase64,
               catatanTeknisi: catatan,
               teknisi: teknisi,

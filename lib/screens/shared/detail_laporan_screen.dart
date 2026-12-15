@@ -4,22 +4,19 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:tubes_pemob/constants/app_colors.dart';
 import 'package:tubes_pemob/models/report_model.dart';
-import 'package:tubes_pemob/models/technician_task_item.dart';
 import 'package:tubes_pemob/models/user_model.dart';
 import 'package:tubes_pemob/screens/admin/widgets/admin_report_actions.dart';
 import 'package:tubes_pemob/screens/pelapor/widgets/pelapor_report_actions.dart';
 import 'package:tubes_pemob/screens/shared/history_aset_screen.dart';
-import 'package:tubes_pemob/screens/teknisi/form_penyelesaian_screen.dart';
 import 'package:tubes_pemob/screens/teknisi/widgets/teknisi_report_actions.dart';
-import 'package:tubes_pemob/services/report_service.dart';
 import 'package:tubes_pemob/services/auth_service.dart';
+import 'package:tubes_pemob/services/report_service.dart';
 
 // ============================================================
-// DETAIL LAPORAN SCREEN (STRUKTUR INTI LINTAS ROLE ΓÇö UI RINGKAS)
+// DETAIL LAPORAN SCREEN (STRUKTUR INTI LINTAS ROLE — UI RINGKAS)
 // ============================================================
 
 class DetailLaporanScreen extends StatefulWidget {
-  /// Mode utama lintas role (`ReportModel` / `reportId`):
   final String? reportId;
   final ReportModel? initialReport;
   final UserRole userRole;
@@ -28,12 +25,7 @@ class DetailLaporanScreen extends StatefulWidget {
   /// agar tidak terjadi loop navigasi (Riwayat -> Detail -> Riwayat).
   final bool fromAssetHistory;
 
-  /// Mode kompatibilitas sementara untuk layar Teknisi yang masih mengirim
-  /// `TechnicianTaskItem`.
-  final TechnicianTaskItem? task;
-  final ValueChanged<ReportStatus>? onStatusChanged;
   final VoidCallback? onHistoryPressed;
-  final CompletionSubmitCallback? onCompletionSubmit;
 
   const DetailLaporanScreen({
     super.key,
@@ -41,13 +33,10 @@ class DetailLaporanScreen extends StatefulWidget {
     this.initialReport,
     this.userRole = UserRole.pelapor,
     this.fromAssetHistory = false,
-    this.task,
-    this.onStatusChanged,
     this.onHistoryPressed,
-    this.onCompletionSubmit,
   }) : assert(
-         reportId != null || initialReport != null || task != null,
-         'Minimal salah satu dari reportId, initialReport, atau task harus diisi.',
+         reportId != null || initialReport != null,
+         'Minimal salah satu dari reportId atau initialReport harus diisi.',
        );
 
   @override
@@ -56,19 +45,13 @@ class DetailLaporanScreen extends StatefulWidget {
 
 class _DetailLaporanScreenState extends State<DetailLaporanScreen> {
   Stream<ReportModel?>? _reportStream;
-  late ReportStatus _legacyStatus;
-
-  bool get _isReportMode =>
-      widget.reportId != null || widget.initialReport != null;
 
   @override
   void initState() {
     super.initState();
-    _legacyStatus = widget.task?.status ?? ReportStatus.reported;
-
     // Jika hanya reportId yang dikirim (misal dari Notifikasi), baca via stream.
     final id = widget.reportId ?? widget.initialReport?.id;
-    if (_isReportMode && id != null && id.isNotEmpty) {
+    if (id != null && id.isNotEmpty) {
       _reportStream = ReportService.instance.streamReportById(id);
     }
   }
@@ -259,73 +242,12 @@ class _DetailLaporanScreenState extends State<DetailLaporanScreen> {
     );
   }
 
-  // Legacy Teknisi callbacks (kompatibilitas layar teknisi lama)
-  void _legacyStartWorking() {
-    if (_legacyStatus != ReportStatus.assigned) return;
-    setState(() => _legacyStatus = ReportStatus.inProgress);
-    widget.onStatusChanged?.call(ReportStatus.inProgress);
-  }
-
-  Future<void> _legacyOpenCompletionForm() async {
-    final task = widget.task;
-    if (task == null || _legacyStatus != ReportStatus.inProgress) return;
-
-    final result = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => FormPenyelesaianScreen(
-          task: task,
-          onSubmit: widget.onCompletionSubmit,
-        ),
-      ),
-    );
-
-    if (result == true && mounted) {
-      setState(() => _legacyStatus = ReportStatus.resolved);
-      widget.onStatusChanged?.call(ReportStatus.resolved);
-    }
-  }
-
-  /// Konversi `TechnicianTaskItem` ke `ReportModel` agar memakai 1 tampilan UI yang sama.
-  ReportModel _taskToReportModel(TechnicianTaskItem task) {
-    return ReportModel(
-      id: task.id,
-      assetId: task.assetId,
-      assetNama: task.assetNama,
-      assetLokasi: task.assetLokasi,
-      pelaporId: '',
-      pelaporNama: task.pelaporNama,
-      deskripsi: task.reportDescription ?? '',
-      fotoSebelum: '',
-      status: _legacyStatus,
-      prioritas: task.priority,
-      deadlineAt: task.deadlineAt,
-      createdAt: task.reportedAt ?? DateTime.now(),
-    );
-  }
-
   // ==========================================================
   // BUILD
   // ==========================================================
 
   @override
   Widget build(BuildContext context) {
-    if (!_isReportMode) {
-      final task = widget.task!;
-      final report = _taskToReportModel(task);
-      return _buildDetailScaffold(
-        report: report,
-        beforeBytes: task.fotoSebelumBytes,
-        afterBytes: null,
-        headerIcon: task.assetIcon,
-        bottomBar: TeknisiReportActions(
-          status: _legacyStatus,
-          onStartWork: _legacyStartWorking,
-          onCompleteWork: _legacyOpenCompletionForm,
-        ),
-      );
-    }
-
     return StreamBuilder<ReportModel?>(
       stream: _reportStream,
       initialData: widget.initialReport,
@@ -470,6 +392,8 @@ class _DetailLaporanScreenState extends State<DetailLaporanScreen> {
     required IconData headerIcon,
     required Widget bottomBar,
   }) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: AppColors.primaryBlue,
@@ -481,7 +405,7 @@ class _DetailLaporanScreenState extends State<DetailLaporanScreen> {
         appBar: _buildAppBar(),
         body: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(18, 16, 18, 26),
+          padding: EdgeInsets.fromLTRB(18, 16, 18, 26 + bottomInset),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

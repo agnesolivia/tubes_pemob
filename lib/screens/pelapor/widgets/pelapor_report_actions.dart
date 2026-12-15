@@ -6,13 +6,9 @@ import 'package:tubes_pemob/widgets/resolution_action_bar.dart';
 import 'package:tubes_pemob/services/report_service.dart';
 
 /// Bagian tombol aksi khusus role Pelapor pada `DetailLaporanScreen`.
-class PelaporReportActions extends StatelessWidget {
+class PelaporReportActions extends StatefulWidget {
   final ReportModel report;
-
-  /// Menandakan apakah user saat ini adalah pembuat laporan.
-  /// Pelapor lain yang membuka tiket hanya memiliki akses baca (read-only).
   final bool isReportOwner;
-
   final VoidCallback? onCancelReport;
   final VoidCallback? onConfirmResolution;
   final ValueChanged<String>? onReopenReport;
@@ -25,6 +21,13 @@ class PelaporReportActions extends StatelessWidget {
     this.onConfirmResolution,
     this.onReopenReport,
   });
+
+  @override
+  State<PelaporReportActions> createState() => _PelaporReportActionsState();
+}
+
+class _PelaporReportActionsState extends State<PelaporReportActions> {
+  bool _isCancelling = false;
 
   void _showPreviewSnackBar(
     BuildContext context,
@@ -42,14 +45,16 @@ class PelaporReportActions extends StatelessWidget {
               fontWeight: FontWeight.w500,
             ),
           ),
-          backgroundColor:
-              isError ? AppColors.statusRejectedText : AppColors.primaryBlue,
+          backgroundColor: isError
+              ? AppColors.statusRejectedText
+              : AppColors.primaryBlue,
           behavior: SnackBarBehavior.floating,
         ),
       );
   }
 
-  Future<void> _confirmCancel(BuildContext context) async {
+  Future<void> _confirmCancel() async {
+    if (_isCancelling) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -63,7 +68,7 @@ class PelaporReportActions extends StatelessWidget {
           ),
         ),
         content: Text(
-          'Laporan kerusakan pada "${report.assetNama}" akan dihapus secara permanen. Lanjutkan?',
+          'Laporan kerusakan pada "${widget.report.assetNama}" akan dihapus secara permanen. Lanjutkan?',
           style: GoogleFonts.plusJakartaSans(
             fontSize: 12.5,
             color: AppColors.textSecondary,
@@ -97,46 +102,57 @@ class PelaporReportActions extends StatelessWidget {
       ),
     );
 
-    if (confirmed != true || !context.mounted) return;
+    if (confirmed != true || !mounted) return;
+    if (widget.onCancelReport != null) {
+      widget.onCancelReport!();
+      return;
+    }
 
-    if (onCancelReport != null) {
-    onCancelReport!();
-    return;
-  }
-
-  try {
-    await ReportService.instance.cancelReport(report.id);
-    if (!context.mounted) return;
+    setState(() => _isCancelling = true);
+    try {
+      await ReportService.instance.cancelReport(widget.report.id);
+      if (!mounted) return;
       _showPreviewSnackBar(
         context,
-        'Laporan "${report.assetNama}" berhasil dibatalkan.',
+        'Laporan "${widget.report.assetNama}" berhasil dibatalkan.',
       );
       Navigator.of(context).pop();
     } catch (e) {
-      if (!context.mounted) return;
+      if (!mounted) return;
       final msg = e.toString().replaceFirst('Exception: ', '');
       _showPreviewSnackBar(
         context,
         'Gagal membatalkan: $msg',
         isError: true,
       );
+    } finally {
+      if (mounted) setState(() => _isCancelling = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!isReportOwner) return const SizedBox.shrink();
+    if (!widget.isReportOwner) return const SizedBox.shrink();
 
     Widget? content;
 
-    if (report.status == ReportStatus.reported) {
+    if (widget.report.status == ReportStatus.reported) {
       content = SizedBox(
         width: double.infinity,
         child: OutlinedButton.icon(
-          onPressed: () => _confirmCancel(context),
-          icon: const Icon(Icons.delete_outline_rounded, size: 20),
+          onPressed: _isCancelling ? null : _confirmCancel,
+          icon: _isCancelling
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.statusRejectedText,
+                  ),
+                )
+              : const Icon(Icons.delete_outline_rounded, size: 20),
           label: Text(
-            'Batalkan Laporan',
+            _isCancelling ? 'Membatalkan...' : 'Batalkan Laporan',
             style: GoogleFonts.plusJakartaSans(
               fontSize: 13,
               fontWeight: FontWeight.w800,
@@ -152,11 +168,11 @@ class PelaporReportActions extends StatelessWidget {
           ),
         ),
       );
-    } else if (report.isAwaitingConfirmation) {
+    } else if (widget.report.isAwaitingConfirmation) {
       content = ResolutionActionBar(
-        report: report,
-        onConfirm: onConfirmResolution,
-        onReopen: onReopenReport,
+        report: widget.report,
+        onConfirm: widget.onConfirmResolution,
+        onReopen: widget.onReopenReport,
       );
     }
 

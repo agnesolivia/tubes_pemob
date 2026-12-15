@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:tubes_pemob/constants/app_colors.dart';
+import 'package:tubes_pemob/models/report_model.dart';
 import 'package:tubes_pemob/models/user_model.dart';
 import 'package:tubes_pemob/screens/pelapor/form_pengaduan_screen.dart';
 import 'package:tubes_pemob/screens/shared/detail_laporan_screen.dart';
 import 'package:tubes_pemob/services/auth_service.dart';
-import 'package:tubes_pemob/models/report_model.dart';
 import 'package:tubes_pemob/services/report_service.dart';
 import 'package:tubes_pemob/services/storage_service.dart';
+import 'package:tubes_pemob/widgets/status_badge.dart';
 
 class PelaporHomeScreen extends StatelessWidget {
   final ValueChanged<int>? onSwitchTab;
@@ -137,14 +138,16 @@ class PelaporHomeScreen extends StatelessWidget {
                                   color: const Color(0xFF5B5CE6),
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color:
-                                        AppColors.white.withValues(alpha: 0.4),
+                                    color: AppColors.white.withValues(
+                                      alpha: 0.4,
+                                    ),
                                     width: 1.5,
                                   ),
                                   boxShadow: [
                                     BoxShadow(
-                                      color:
-                                          Colors.black.withValues(alpha: 0.12),
+                                      color: Colors.black.withValues(
+                                        alpha: 0.12,
+                                      ),
                                       blurRadius: 8,
                                       offset: const Offset(0, 3),
                                     ),
@@ -159,12 +162,12 @@ class PelaporHomeScreen extends StatelessWidget {
                                               AuthService
                                                   .instance.currentUser!.uid,
                                             ),
-
                                   builder: (context, snapshot) {
                                     final user = snapshot.data;
-                                    final nama = user?.nama ??
-                                        AuthService.instance.currentUser
-                                            ?.displayName ??
+                                    final nama =
+                                        user?.nama ??
+                                        AuthService
+                                            .instance.currentUser?.displayName ??
                                         'U';
                                     final initial = nama.trim().isEmpty
                                         ? 'U'
@@ -247,8 +250,9 @@ class PelaporHomeScreen extends StatelessWidget {
                                     style: GoogleFonts.plusJakartaSans(
                                       fontSize: 13.5,
                                       fontWeight: FontWeight.w400,
-                                      color: AppColors.white
-                                          .withValues(alpha: 0.9),
+                                      color: AppColors.white.withValues(
+                                        alpha: 0.9,
+                                      ),
                                       height: 1.4,
                                     ),
                                   ),
@@ -310,8 +314,9 @@ class PelaporHomeScreen extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(30),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: AppColors.primaryBlue
-                                        .withValues(alpha: 0.24),
+                                    color: AppColors.primaryBlue.withValues(
+                                      alpha: 0.24,
+                                    ),
                                     blurRadius: 14,
                                     offset: const Offset(0, 5),
                                   ),
@@ -361,34 +366,48 @@ class PelaporHomeScreen extends StatelessWidget {
                               final reports = snapshot.data ?? [];
                               final menunggu = reports
                                   .where(
-                                      (r) => r.status == ReportStatus.reported)
+                                    (r) => r.status == ReportStatus.reported,
+                                  )
                                   .length;
                               final diproses = reports
-                                  .where((r) =>
-                                      r.status == ReportStatus.verified ||
-                                      r.status == ReportStatus.assigned ||
-                                      r.status == ReportStatus.inProgress)
+                                  .where(
+                                    (r) =>
+                                        r.status == ReportStatus.verified ||
+                                        r.status == ReportStatus.assigned ||
+                                        r.status == ReportStatus.inProgress,
+                                  )
                                   .length;
                               final selesai = reports
                                   .where(
-                                      (r) => r.status == ReportStatus.resolved)
+                                    (r) => r.status == ReportStatus.resolved,
+                                  )
                                   .length;
-                              final activeReports = reports
-                                  .where((r) =>
-                                      !r.isClosed || r.isAwaitingConfirmation)
-                                  .toList()
-                                ..sort((a, b) {
-                                  if (a.isAwaitingConfirmation !=
-                                      b.isAwaitingConfirmation) {
-                                    return a.isAwaitingConfirmation ? -1 : 1;
-                                  }
-                                  return b.createdAt.compareTo(a.createdAt);
-                                });
+                              final activeReports =
+                                  reports
+                                      .where(
+                                        (r) =>
+                                            !r.isClosed ||
+                                            r.isAwaitingConfirmation,
+                                      )
+                                      .toList()
+                                    ..sort((a, b) {
+                                      if (a.isAwaitingConfirmation !=
+                                          b.isAwaitingConfirmation) {
+                                        return a.isAwaitingConfirmation
+                                            ? -1
+                                            : 1;
+                                      }
+                                      return b.createdAt.compareTo(a.createdAt);
+                                    });
 
                               return SingleChildScrollView(
                                 physics: const BouncingScrollPhysics(),
-                                padding:
-                                    const EdgeInsets.fromLTRB(20, 16, 20, 105),
+                                padding: const EdgeInsets.fromLTRB(
+                                  20,
+                                  16,
+                                  20,
+                                  105,
+                                ),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -428,45 +447,54 @@ class PelaporHomeScreen extends StatelessWidget {
                                         Expanded(
                                           child: _SummaryStatusCard(
                                             badgeText: 'Menunggu',
-                                            badgeBgColor:
-                                                const Color(0xFFFEF3C7),
-                                            badgeTextColor:
-                                                const Color(0xFFA16207),
+                                            badgeBgColor: const Color(
+                                              0xFFFEF3C7,
+                                            ),
+                                            badgeTextColor: const Color(
+                                              0xFFA16207,
+                                            ),
                                             count: '$menunggu',
                                             subtitle: 'Belum verifikasi',
                                             onTap: () =>
                                                 _onViewAllReportsPressed(
-                                                  context),
+                                                  context,
+                                                ),
                                           ),
                                         ),
                                         const SizedBox(width: 10),
                                         Expanded(
                                           child: _SummaryStatusCard(
                                             badgeText: 'Diproses',
-                                            badgeBgColor:
-                                                const Color(0xFFDCFCE7),
-                                            badgeTextColor:
-                                                const Color(0xFF15803D),
+                                            badgeBgColor: const Color(
+                                              0xFFDCFCE7,
+                                            ),
+                                            badgeTextColor: const Color(
+                                              0xFF15803D,
+                                            ),
                                             count: '$diproses',
                                             subtitle: 'Sedang jalan',
                                             onTap: () =>
                                                 _onViewAllReportsPressed(
-                                                  context),
+                                                  context,
+                                                ),
                                           ),
                                         ),
                                         const SizedBox(width: 10),
                                         Expanded(
                                           child: _SummaryStatusCard(
                                             badgeText: 'Selesai',
-                                            badgeBgColor:
-                                                const Color(0xFFDBEAFE),
-                                            badgeTextColor:
-                                                const Color(0xFF1D4ED8),
+                                            badgeBgColor: const Color(
+                                              0xFFDBEAFE,
+                                            ),
+                                            badgeTextColor: const Color(
+                                              0xFF1D4ED8,
+                                            ),
                                             count: '$selesai',
                                             subtitle: 'Telah diperbaiki',
                                             onTap: () =>
                                                 _onViewAllReportsPressed(
-                                                  context),
+                                                  context,
+                                                ),
                                           ),
                                         ),
                                       ],
@@ -505,22 +533,23 @@ class PelaporHomeScreen extends StatelessWidget {
                                     const SizedBox(height: 12),
 
                                     if (snapshot.connectionState ==
-                                        ConnectionState.waiting)
+                                            ConnectionState.waiting &&
+                                        !snapshot.hasData)
                                       const Center(
                                         child: Padding(
                                           padding: EdgeInsets.all(24),
                                           child: CircularProgressIndicator(),
                                         ),
                                       )
-
                                     else if (snapshot.hasError)
                                       Container(
                                         width: double.infinity,
                                         padding: const EdgeInsets.all(20),
                                         decoration: BoxDecoration(
                                           color: AppColors.white,
-                                          borderRadius:
-                                              BorderRadius.circular(18),
+                                          borderRadius: BorderRadius.circular(
+                                            18,
+                                          ),
                                           border: Border.all(
                                             color: const Color(0xFFFECACA),
                                           ),
@@ -534,17 +563,18 @@ class PelaporHomeScreen extends StatelessWidget {
                                           ),
                                         ),
                                       )
-
                                     else if (activeReports.isEmpty)
                                       Container(
                                         width: double.infinity,
                                         padding: const EdgeInsets.all(20),
                                         decoration: BoxDecoration(
                                           color: AppColors.white,
-                                          borderRadius:
-                                              BorderRadius.circular(18),
+                                          borderRadius: BorderRadius.circular(
+                                            18,
+                                          ),
                                           border: Border.all(
-                                              color: const Color(0xFFE8EEF6)),
+                                            color: const Color(0xFFE8EEF6),
+                                          ),
                                         ),
                                         child: Text(
                                           'Belum ada laporan aktif saat ini.',
@@ -557,52 +587,58 @@ class PelaporHomeScreen extends StatelessWidget {
                                       )
                                     else
                                       ...activeReports.take(3).map((report) {
-                                        final prog =
-                                            _progressFromStatus(report.status);
-                                        final shortId = report.id.length > 8
-                                            ? report.id
-                                                .substring(0, 8)
-                                                .toUpperCase()
-                                            : report.id.toUpperCase();
-                                        final latestNote = report
-                                                .riwayatStatus.isNotEmpty
-                                            ? report.riwayatStatus.last.catatan
+                                        final prog = _progressFromStatus(
+                                          report.status,
+                                        );
+                                        final latestLog =
+                                            report.riwayatStatus.isNotEmpty
+                                                ? report.riwayatStatus.last
+                                                : null;
+                                        final updateLabel =
+                                            latestLog != null &&
+                                                latestLog.updatedBy
+                                                    .trim()
+                                                    .isNotEmpty
+                                            ? '${latestLog.updatedBy.trim()}: '
+                                            : (latestLog != null
+                                                  ? 'Update Terbaru: '
+                                                  : 'Deskripsi: ');
+                                        final updateText =
+                                            latestLog != null &&
+                                                latestLog.catatan
+                                                    .trim()
+                                                    .isNotEmpty
+                                            ? latestLog.catatan.trim()
                                             : report.deskripsi;
 
                                         return Padding(
-                                          padding:
-                                              const EdgeInsets.only(bottom: 12),
-                                          child: GestureDetector(
+                                          padding: const EdgeInsets.only(
+                                            bottom: 12,
+                                          ),
+                                          child: _ActiveReportCard(
+                                            report: report,
+                                            stageText:
+                                                report.isAwaitingConfirmation
+                                                    ? 'Tahap 5/5: Selesai — Menunggu konfirmasimu'
+                                                    : prog.stageText,
+                                            progressPercent: prog.percent,
+                                            completedSegments: prog.step,
+                                            totalSegments: 5,
+                                            updateLabel: updateLabel,
+                                            updateText: updateText,
                                             onTap: () {
                                               Navigator.of(context).push(
                                                 MaterialPageRoute(
                                                   builder: (_) =>
                                                       DetailLaporanScreen(
-                                                    reportId: report.id,
-                                                    initialReport: report,
-                                                    userRole: UserRole.pelapor,
-                                                  ),
+                                                        reportId: report.id,
+                                                        initialReport: report,
+                                                        userRole:
+                                                            UserRole.pelapor,
+                                                      ),
                                                 ),
                                               );
                                             },
-                                            child: _ActiveReportCard(
-                                              ticketId: '#$shortId',
-                                              statusText:
-                                                report.isAwaitingConfirmation
-                                                    ? 'Perlu Konfirmasi'
-                                                    : report.status.label,
-                                              title: report.assetNama,
-                                              location: report.assetLokasi,
-                                              stageText:
-                                                  report.isAwaitingConfirmation
-                                                      ? 'Tahap 5/5: Selesai — Menunggu konfirmasimu'
-                                                      : prog.stageText,
-                                              progressPercent: prog.percent,
-                                              completedSegments: prog.step,
-                                              totalSegments: 5,
-                                              feedbackText: latestNote,
-                                              fotoSebelum: report.fotoSebelum,
-                                            ),
                                           ),
                                         );
                                       }),
@@ -620,7 +656,6 @@ class PelaporHomeScreen extends StatelessWidget {
             ),
           ],
         ),
-
       ),
     );
   }
@@ -634,7 +669,6 @@ class _SummaryStatusCard extends StatelessWidget {
   final String count;
   final String subtitle;
   final VoidCallback? onTap;
-
 
   const _SummaryStatusCard({
     required this.badgeText,
@@ -715,68 +749,137 @@ class _SummaryStatusCard extends StatelessWidget {
   }
 }
 
-/// Kartu Pemantauan Laporan Aktif
+/// Kartu Pemantauan Laporan Aktif (Selaras dengan gaya `ReportCard` global
+/// dengan tambahan thumbnail foto & progress bar 5 segmen khusus Beranda Pelapor)
 class _ActiveReportCard extends StatelessWidget {
-  final String ticketId;
-  final String statusText;
-  final String title;
-  final String location;
+  final ReportModel report;
   final String stageText;
   final String progressPercent;
   final int completedSegments;
   final int totalSegments;
-  final String feedbackText;
-  final String fotoSebelum;
+  final String updateLabel;
+  final String updateText;
+  final VoidCallback onTap;
 
   const _ActiveReportCard({
-    required this.ticketId,
-    required this.statusText,
-    required this.title,
-    required this.location,
+    required this.report,
     required this.stageText,
     required this.progressPercent,
     required this.completedSegments,
     required this.totalSegments,
-    required this.feedbackText,
-    required this.fotoSebelum,
+    required this.updateLabel,
+    required this.updateText,
+    required this.onTap,
   });
+
+  static const List<String> _months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ];
+
+  String _formatShortDate(DateTime date) {
+    final day = date.day.toString().padLeft(2, '0');
+    final month = _months[date.month - 1];
+    final hour = date.hour.toString().padLeft(2, '0');
+    final minute = date.minute.toString().padLeft(2, '0');
+    return '$day $month, $hour:$minute';
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE8EEF6), width: 1),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0xFF0F172A).withValues(alpha: 0.04),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
+    final photoBytes = StorageService.instance.base64ToBytes(
+      report.fotoSebelum,
+    );
+    final progressColor = report.status == ReportStatus.resolved
+        ? AppColors.statusSuccessText
+        : AppColors.primaryBlue;
+
+    return Material(
+      color: AppColors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFE8EEF6), width: 1),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Baris Atas: Ikon Fasilitas + ID & Judul + Badge Status
-          Row(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Foto Sebelum Kerusakan
-              Builder(
-                builder: (_) {
-                  final photoBytes =
-                      StorageService.instance.base64ToBytes(fotoSebelum);
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(13),
+              // 1. HEADER: Badge status global (kiri) + Tanggal (kanan atas)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 5,
+                      children: [
+                        StatusBadge(status: report.status),
+                        if (report.isAwaitingConfirmation)
+                          const ReportBadgeChip(
+                            label: 'Perlu Konfirmasi',
+                            backgroundColor: AppColors.statusProcessBg,
+                            foregroundColor: AppColors.statusProcessText,
+                          ),
+                        if (!report.hasRegisteredAsset)
+                          const ReportBadgeChip(
+                            label: 'Belum Terdaftar',
+                            backgroundColor: AppColors.statusProcessBg,
+                            foregroundColor: AppColors.statusProcessText,
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Text(
+                      _formatShortDate(report.createdAt),
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 11),
+
+              // 2. THUMBNAIL FOTO + NAMA ASET + LOKASI + PANAH
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
                     child: Container(
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
                         color: const Color(0xFFF3F7FF),
-                        borderRadius: BorderRadius.circular(13),
+                        borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: const Color(0xFFDCE7FA)),
                       ),
                       alignment: Alignment.center,
@@ -798,195 +901,165 @@ class _ActiveReportCard extends StatelessWidget {
                               size: 22,
                             ),
                     ),
-                  );
-                },
-              ),
-              const SizedBox(width: 12),
-
-              // Detail ID, Judul, dan Lokasi
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          ticketId,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF8A94A6),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: const Color(0xFFBFDBFE),
-                              width: 1,
-                            ),
-                          ),
-                          child: Text(
-                            statusText,
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primaryBlue,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      title,
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w800,
-                        color: const Color(0xFF0A0D14),
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Row(
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Padding(
-                          padding: EdgeInsets.only(top: 2),
-                          child: Icon(
-                            Icons.push_pin_rounded,
-                            size: 13,
-                            color: Color(0xFFEF4444),
+                        Text(
+                          report.assetNama,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.textPrimary,
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            location,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w500,
-                              color: const Color(0xFF64748B),
-                              height: 1.35,
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.location_on_outlined,
+                              size: 13.5,
+                              color: AppColors.textSecondary,
                             ),
-                          ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                report.assetLokasi,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 19,
+                    color: AppColors.textSecondary,
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 13),
+
+              // 3. BARIS PROGRESS: Tahap & Persentase
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      stageText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF475569),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    progressPercent,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: progressColor,
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 7),
+
+              // 4. PROGRESS BAR 5 SEGMEN
+              Row(
+                children: List.generate(totalSegments, (index) {
+                  final bool isDone = index < completedSegments;
+                  return Expanded(
+                    child: Container(
+                      height: 5,
+                      margin: EdgeInsets.only(
+                        right: index == totalSegments - 1 ? 0 : 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isDone
+                            ? progressColor
+                            : const Color(0xFFE2E8F0),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+
+              const SizedBox(height: 11),
+
+              // 5. KOTAK UPDATE TERBARU (DINAMIS SESUAI LOG)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF4F6F9),
+                  borderRadius: BorderRadius.circular(11),
+                  border: Border.all(color: const Color(0xFFE8EDF3)),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Padding(
+                      padding: EdgeInsets.only(top: 2),
+                      child: Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        size: 13.5,
+                        color: Color(0xFF94A3B8),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: RichText(
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        text: TextSpan(
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11,
+                            color: const Color(0xFF475569),
+                            height: 1.4,
+                          ),
+                          children: [
+                            TextSpan(
+                              text: updateLabel,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF1E293B),
+                              ),
+                            ),
+                            TextSpan(text: updateText),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ),
               ),
             ],
           ),
-
-          const SizedBox(height: 16),
-
-          // Baris Progress: Tahap & Persentase
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Text(
-                  stageText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: const Color(0xFF475569),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                progressPercent,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.primaryBlue,
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 8),
-
-          // Progress Bar 5 Segmen
-          Row(
-            children: List.generate(totalSegments, (index) {
-              final bool isDone = index < completedSegments;
-              return Expanded(
-                child: Container(
-                  height: 5,
-                  margin: EdgeInsets.only(
-                    right: index == totalSegments - 1 ? 0 : 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isDone
-                        ? AppColors.primaryBlue
-                        : const Color(0xFFE2E8F0),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                ),
-              );
-            }),
-          ),
-
-          const SizedBox(height: 14),
-
-          // Kotak Feedback Admin
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF4F6F9),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFE8EDF3)),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Padding(
-                  padding: EdgeInsets.only(top: 2),
-                  child: Icon(
-                    Icons.chat_bubble_outline_rounded,
-                    size: 14,
-                    color: Color(0xFF94A3B8),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: RichText(
-                    text: TextSpan(
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 11.5,
-                        color: const Color(0xFF475569),
-                        height: 1.4,
-                      ),
-                      children: [
-                        const TextSpan(
-                          text: 'Feedback Admin: ',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF1E293B),
-                          ),
-                        ),
-                        TextSpan(text: feedbackText),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

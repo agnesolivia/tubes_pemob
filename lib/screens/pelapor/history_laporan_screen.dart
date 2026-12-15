@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:tubes_pemob/constants/app_colors.dart';
@@ -8,7 +7,7 @@ import 'package:tubes_pemob/models/user_model.dart';
 import 'package:tubes_pemob/screens/shared/detail_laporan_screen.dart';
 import 'package:tubes_pemob/services/auth_service.dart';
 import 'package:tubes_pemob/services/report_service.dart';
-import 'package:tubes_pemob/services/storage_service.dart';
+import 'package:tubes_pemob/widgets/report_card.dart';
 
 // --------------------------------------------------------------- COLORS
 
@@ -67,11 +66,22 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
           q.isEmpty ||
           report.assetNama.toLowerCase().contains(q) ||
           report.assetLokasi.toLowerCase().contains(q) ||
-          report.deskripsi.toLowerCase().contains(q) ||
-          report.id.toLowerCase().contains(q);
+          report.deskripsi.toLowerCase().contains(q);
 
       return cocokFilter && cocokCari;
     }).toList();
+  }
+
+  void _openDetail(ReportModel report) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => DetailLaporanScreen(
+          reportId: report.id,
+          initialReport: report,
+          userRole: UserRole.pelapor,
+        ),
+      ),
+    );
   }
 
   // --------------------------------------------------------------- BUILD
@@ -89,7 +99,7 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
             child: Container(
               width: double.infinity,
               decoration: const BoxDecoration(
-                color: Colors.white,
+                color: HistoryColors.background,
                 borderRadius: BorderRadius.vertical(
                   top: Radius.circular(28),
                 ),
@@ -102,16 +112,15 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
                   Expanded(
                     child: uid == null
                         ? const Center(
-                            child: Text(
-                              'Silakan masuk terlebih dahulu.',
-                            ),
+                            child: Text('Silakan masuk terlebih dahulu.'),
                           )
                         : StreamBuilder<List<ReportModel>>(
                             stream: ReportService.instance
                                 .streamReportsByPelapor(uid),
                             builder: (context, snapshot) {
                               if (snapshot.connectionState ==
-                                  ConnectionState.waiting) {
+                                      ConnectionState.waiting &&
+                                  !snapshot.hasData) {
                                 return const Center(
                                   child: CircularProgressIndicator(),
                                 );
@@ -133,15 +142,14 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
                                 );
                               }
 
-                              final data = _filterReports(
-                                snapshot.data ?? [],
-                              );
+                              final data = _filterReports(snapshot.data ?? []);
 
                               if (data.isEmpty) {
                                 return _buildEmptyState();
                               }
 
                               return ListView.separated(
+                                physics: const BouncingScrollPhysics(),
                                 padding: const EdgeInsets.fromLTRB(
                                   16,
                                   4,
@@ -150,10 +158,13 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
                                 ),
                                 itemCount: data.length,
                                 separatorBuilder: (_, __) =>
-                                    const SizedBox(height: 12),
+                                    const SizedBox(height: 10),
                                 itemBuilder: (_, i) {
-                                  return _LaporanCard(
-                                    report: data[i],
+                                  final report = data[i];
+                                  return ReportCard(
+                                    report: report,
+                                    showOperationalInfo: false,
+                                    onTap: () => _openDetail(report),
                                   );
                                 },
                               );
@@ -184,8 +195,8 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: InkWell(
-                    onTap: widget.onBackToHome ??
-                        () => Navigator.maybePop(context),
+                    onTap:
+                        widget.onBackToHome ?? () => Navigator.maybePop(context),
                     borderRadius: BorderRadius.circular(22),
                     child: Container(
                       width: 40,
@@ -235,8 +246,7 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
                 borderRadius: BorderRadius.circular(24),
                 boxShadow: [
                   BoxShadow(
-                    color: const Color(0xFF0A0D14)
-                        .withValues(alpha: 0.08),
+                    color: const Color(0xFF0A0D14).withValues(alpha: 0.08),
                     blurRadius: 12,
                     offset: const Offset(0, 4),
                   ),
@@ -253,7 +263,7 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
                   color: HistoryColors.textDark,
                 ),
                 decoration: InputDecoration(
-                  hintText: 'Cari fasilitas, gedung, atau ID...',
+                  hintText: 'Cari fasilitas, gedung, atau deskripsi...',
                   hintStyle: GoogleFonts.plusJakartaSans(
                     fontSize: 13,
                     color: HistoryColors.textGrey,
@@ -277,9 +287,7 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
                         )
                       : null,
                   border: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(
-                    vertical: 13,
-                  ),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 13),
                 ),
               ),
             ),
@@ -311,9 +319,7 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
                   alignment: Alignment.center,
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   decoration: BoxDecoration(
-                    color: aktif
-                        ? HistoryColors.primary
-                        : AppColors.white,
+                    color: aktif ? HistoryColors.primary : AppColors.white,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: aktif
@@ -328,12 +334,8 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
                       maxLines: 1,
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 12.5,
-                        fontWeight: aktif
-                            ? FontWeight.w700
-                            : FontWeight.w600,
-                        color: aktif
-                            ? AppColors.white
-                            : HistoryColors.textDark,
+                        fontWeight: aktif ? FontWeight.w700 : FontWeight.w600,
+                        color: aktif ? AppColors.white : HistoryColors.textDark,
                       ),
                     ),
                   ),
@@ -386,285 +388,6 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
                 color: HistoryColors.textGrey,
                 height: 1.4,
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------- LAPORAN CARD
-
-class _LaporanCard extends StatelessWidget {
-  final ReportModel report;
-
-  const _LaporanCard({required this.report});
-
-  ({String label, Color bg, Color fg}) get _badge {
-    switch (report.status) {
-      case ReportStatus.resolved:
-        return (
-          label: report.status.label,
-          bg: const Color(0xFFDDEBFF),
-          fg: HistoryColors.primary,
-        );
-
-      case ReportStatus.rejected:
-        return (
-          label: report.status.label,
-          bg: const Color(0xFFFFE1E1),
-          fg: const Color(0xFFD93636),
-        );
-
-      default:
-        return (
-          label: report.status.label,
-          bg: const Color(0xFFFFF0CC),
-          fg: const Color(0xFFB7791F),
-        );
-    }
-  }
-
-  // --------------------------------------------------------- OPEN DETAIL
-
-  void _openDetail(BuildContext context) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => DetailLaporanScreen(
-          reportId: report.id,
-          initialReport: report,
-          userRole: UserRole.pelapor,
-        ),
-      ),
-    );
-  }
-
-  // --------------------------------------------------------------- BUILD
-
-  @override
-  Widget build(BuildContext context) {
-    final badge = _badge;
-
-    final shortId = report.id.length > 8
-        ? report.id.substring(0, 8).toUpperCase()
-        : report.id.toUpperCase();
-
-    final tanggal = DateFormat('dd MMM yyyy').format(
-      report.createdAt,
-    );
-
-    final imageBytes = StorageService.instance.base64ToBytes(
-      report.fotoSebelum,
-    );
-
-    final diproses = !report.isClosed;
-
-    final adaFeedback =
-        (report.rejectionReason?.isNotEmpty ?? false) ||
-        (report.catatanTeknisi?.isNotEmpty ?? false);
-
-    return GestureDetector(
-      onTap: () => _openDetail(context),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: HistoryColors.border),
-          boxShadow: const [
-            BoxShadow(
-              color: Color(0x0A000000),
-              blurRadius: 8,
-              offset: Offset(0, 2),
-            ),
-          ],
-        ),
-        child: Column(
-          children: [
-            // ID DAN TANGGAL
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Flexible(
-                  child: Text(
-                    '#$shortId • $tanggal',
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: HistoryColors.textGrey,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: badge.bg,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    badge.label,
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: badge.fg,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 10),
-
-            // FOTO DAN INFORMASI LAPORAN
-            Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: Container(
-                    width: 52,
-                    height: 52,
-                    color: const Color(0xFFE6EFFF),
-                    child: imageBytes != null
-                        ? Image.memory(
-                            imageBytes,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) {
-                              return const Icon(
-                                Icons.broken_image_outlined,
-                                color: HistoryColors.primary,
-                              );
-                            },
-                          )
-                        : const Icon(
-                            Icons.image_outlined,
-                            color: HistoryColors.primary,
-                          ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        report.assetNama,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          color: HistoryColors.textDark,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        report.assetLokasi,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: HistoryColors.textGrey,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 10),
-            const Divider(height: 1, color: HistoryColors.border),
-            const SizedBox(height: 10),
-
-            // STATUS DAN TOMBOL DETAIL
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                if (report.isAwaitingConfirmation)
-                  const Row(
-                    children: [
-                      Icon(
-                        Icons.verified_outlined,
-                        size: 14,
-                        color: HistoryColors.primary,
-                      ),
-                      SizedBox(width: 6),
-                      Text(
-                        'Perlu konfirmasimu',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: HistoryColors.primary,
-                        ),
-                      ),
-                    ],
-                  )
-                else if (diproses)
-                  Row(
-                    children: [
-                      const Icon(
-                        Icons.schedule,
-                        size: 14,
-                        color: Color(0xFFB7791F),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        report.status.label,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: Color(0xFFB7791F),
-                        ),
-                      ),
-                    ],
-                  )
-                else if (adaFeedback)
-                  const Row(
-                    children: [
-                      Icon(
-                        Icons.chat_bubble_outline,
-                        size: 14,
-                        color: HistoryColors.textGrey,
-                      ),
-                      SizedBox(width: 6),
-                      Text(
-                        'Catatan tersedia',
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: HistoryColors.textGrey,
-                        ),
-                      ),
-                    ],
-                  )
-                else
-                  const SizedBox.shrink(),
-
-                InkWell(
-                  onTap: () => _openDetail(context),
-                  child: const Row(
-                    children: [
-                      Text(
-                        'Detail',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: HistoryColors.primary,
-                        ),
-                      ),
-                      SizedBox(width: 2),
-                      Icon(
-                        Icons.arrow_forward,
-                        size: 12,
-                        color: HistoryColors.primary,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
             ),
           ],
         ),

@@ -11,15 +11,13 @@ enum _ReportCardVariant { compact, overdue, activity }
 /// - `ReportCard.overdue(...)`: peringatan Overdue SLA di Dashboard
 /// - `ReportCard.activity(...)`: aktivitas terbaru di Dashboard
 ///
-/// Struktur 4 baris konsisten di semua varian:
-/// 1. Badge status/tag (kiri) + Waktu (kanan atas)
-/// 2. Nama Aset (1 baris tebal) + Panah (kanan)
-/// 3. Ikon & Lokasi (1 baris) + SLA singkat (jika aktif pada mode daftar)
-/// 4. Ringkasan kontekstual (deskripsi / teknisi / log aktivitas terbaru)
+/// Gunakan `showOperationalInfo: false` pada tampilan Pelapor untuk menyembunyikan
+/// badge Prioritas, status Overdue, dan indikator SLA internal.
 class ReportCard extends StatelessWidget {
   final ReportModel report;
   final VoidCallback onTap;
   final bool showTechnician;
+  final bool showOperationalInfo;
   final _ReportCardVariant _variant;
 
   const ReportCard({
@@ -27,6 +25,7 @@ class ReportCard extends StatelessWidget {
     required this.report,
     required this.onTap,
     this.showTechnician = true,
+    this.showOperationalInfo = true,
   }) : _variant = _ReportCardVariant.compact;
 
   const ReportCard.overdue({
@@ -34,6 +33,7 @@ class ReportCard extends StatelessWidget {
     required this.report,
     required this.onTap,
     this.showTechnician = true,
+    this.showOperationalInfo = true,
   }) : _variant = _ReportCardVariant.overdue;
 
   const ReportCard.activity({
@@ -41,6 +41,7 @@ class ReportCard extends StatelessWidget {
     required this.report,
     required this.onTap,
     this.showTechnician = true,
+    this.showOperationalInfo = true,
   }) : _variant = _ReportCardVariant.activity;
 
   static const List<String> _months = [
@@ -103,7 +104,8 @@ class ReportCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isAlertBorder =
-        _variant == _ReportCardVariant.overdue || report.isOverdue;
+        _variant == _ReportCardVariant.overdue ||
+        (showOperationalInfo && report.isOverdue);
 
     return Material(
       color: AppColors.white,
@@ -164,7 +166,7 @@ class ReportCard extends StatelessWidget {
               ),
               const SizedBox(height: 3),
 
-              // 3. LOKASI + Indikator SLA singkat (mode daftar)
+              // 3. LOKASI + Indikator SLA singkat (mode daftar operasional)
               _buildLocationRow(),
               const SizedBox(height: 6),
 
@@ -181,13 +183,8 @@ class ReportCard extends StatelessWidget {
     final badges = switch (_variant) {
       _ReportCardVariant.compact => <Widget>[
         StatusBadge(status: report.status),
-        if (report.prioritas != null) PriorityBadge(priority: report.prioritas!),
-        if (report.isOverdue)
-          const ReportBadgeChip(
-            label: 'Overdue',
-            backgroundColor: AppColors.statusRejectedBg,
-            foregroundColor: AppColors.statusRejectedText,
-          ),
+        if (showOperationalInfo && report.prioritas != null)
+          PriorityBadge(priority: report.prioritas!),
         if (!report.hasRegisteredAsset)
           const ReportBadgeChip(
             label: 'Belum Terdaftar',
@@ -252,7 +249,9 @@ class ReportCard extends StatelessWidget {
 
   Widget _buildLocationRow() {
     final slaText =
-        _variant == _ReportCardVariant.compact ? _slaShortText() : '';
+        (_variant == _ReportCardVariant.compact && showOperationalInfo)
+            ? _slaShortText()
+            : '';
 
     return Row(
       children: [

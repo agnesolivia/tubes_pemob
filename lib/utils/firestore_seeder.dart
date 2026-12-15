@@ -18,7 +18,7 @@ class FirestoreSeeder {
   /// lama lalu mengisinya ulang dengan data contoh terbaru.
   /// (Catatan: koleksi `notifications` tidak dihapus otomatis karena Security
   /// Rules tidak mengizinkan `delete` dari client.)
-  static Future<void> seedAll({bool forceReset = false}) async {
+  static Future<void> seedAll({bool forceReset = true}) async {
     final db = FirebaseFirestore.instance;
     final assetsRef = db.collection('assets');
     final reportsRef = db.collection('reports');
@@ -664,12 +664,31 @@ class FirestoreSeeder {
       final nama = (data['nama'] as String? ?? '').trim();
 
       // =====================================================================
-      // [CUSTOM OVERRIDE SEMENTARA] Assign tugas teknisi ke akun tertentu.
+      // [CUSTOM OVERRIDE SEMENTARA - PELAPOR]
+      // Komentari atau hapus blok ini untuk kembali ke setelan awal
+      // (otomatis assign ke akun `role == 'pelapor'` pertama yang ditemukan).
+      // =====================================================================
+      if ((data['email'] as String? ?? '').trim().toLowerCase() ==
+          'richardlim@students.usu.ac.id') {
+        pelaporId = doc.id;
+        if (nama.isNotEmpty) pelaporNama = nama;
+        if (role == 'admin') {
+          adminIds.add(doc.id);
+          if (nama.isNotEmpty && adminNama == 'Admin SnaFix') {
+            adminNama = nama;
+          }
+        }
+        continue;
+      }
+      // =====================================================================
+
+      // =====================================================================
+      // [CUSTOM OVERRIDE SEMENTARA - TEKNISI]
       // Komentari atau hapus blok ini untuk kembali ke setelan awal
       // (otomatis assign ke akun `role == 'teknisi'` pertama yang ditemukan).
       // =====================================================================
-      final email = (data['email'] as String? ?? '').trim().toLowerCase();
-      if (email == 'limrichard119@gmail.com') {
+      if ((data['email'] as String? ?? '').trim().toLowerCase() ==
+          'limrichard119@gmail.com') {
         teknisiId = doc.id;
         if (nama.isNotEmpty) teknisiNama = nama;
         if (role == 'admin') {

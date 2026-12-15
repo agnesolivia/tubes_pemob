@@ -12,13 +12,29 @@ import 'package:tubes_pemob/services/storage_service.dart';
 import 'package:tubes_pemob/widgets/home_profile_avatar.dart';
 import 'package:tubes_pemob/widgets/status_badge.dart';
 
-class PelaporHomeScreen extends StatelessWidget {
+class PelaporHomeScreen extends StatefulWidget {
   final ValueChanged<int>? onSwitchTab;
 
   const PelaporHomeScreen({
     super.key,
     this.onSwitchTab,
   });
+
+  @override
+  State<PelaporHomeScreen> createState() => _PelaporHomeScreenState();
+}
+
+class _PelaporHomeScreenState extends State<PelaporHomeScreen> {
+  late final Stream<List<ReportModel>>? _reportsStream;
+
+  @override
+  void initState() {
+    super.initState();
+    final uid = AuthService.instance.currentUser?.uid;
+    _reportsStream = uid == null
+        ? null
+        : ReportService.instance.streamReportsByPelapor(uid);
+  }
 
   void _onCreateReportPressed(BuildContext context) {
     Navigator.of(context).push(
@@ -29,16 +45,16 @@ class PelaporHomeScreen extends StatelessWidget {
   }
 
   void _onViewAllReportsPressed(BuildContext context) {
-    if (onSwitchTab != null) {
-      onSwitchTab!(1);
+    if (widget.onSwitchTab != null) {
+      widget.onSwitchTab!(1);
       return;
     }
     Navigator.pushNamed(context, '/riwayat-laporan');
   }
 
   void _openProfileScreen(BuildContext context) {
-    if (onSwitchTab != null) {
-      onSwitchTab!(3);
+    if (widget.onSwitchTab != null) {
+      widget.onSwitchTab!(3);
       return;
     }
     Navigator.pushNamed(context, '/profile');
@@ -300,11 +316,7 @@ class PelaporHomeScreen extends StatelessWidget {
 
   Widget _buildReportStreamBody(BuildContext context) {
     return StreamBuilder<List<ReportModel>>(
-      stream: AuthService.instance.currentUser == null
-          ? null
-          : ReportService.instance.streamReportsByPelapor(
-              AuthService.instance.currentUser!.uid,
-            ),
+      stream: _reportsStream,
       builder: (context, snapshot) {
         final reports = snapshot.data ?? [];
         final menunggu = reports

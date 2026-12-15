@@ -39,6 +39,17 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
   int _filterIndex = 0;
   String _query = '';
 
+  late final Stream<List<ReportModel>>? _reportsStream;
+
+  @override
+  void initState() {
+    super.initState();
+    final uid = AuthService.instance.currentUser?.uid;
+    _reportsStream = uid == null
+        ? null
+        : ReportService.instance.streamReportsByPelapor(uid);
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -88,8 +99,6 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
 
   @override
   Widget build(BuildContext context) {
-    final uid = AuthService.instance.currentUser?.uid;
-
     return Scaffold(
       backgroundColor: HistoryColors.primary,
       body: Column(
@@ -110,13 +119,12 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
                   _buildFilterChips(),
                   const SizedBox(height: 12),
                   Expanded(
-                    child: uid == null
+                    child: _reportsStream == null
                         ? const Center(
                             child: Text('Silakan masuk terlebih dahulu.'),
                           )
                         : StreamBuilder<List<ReportModel>>(
-                            stream: ReportService.instance
-                                .streamReportsByPelapor(uid),
+                            stream: _reportsStream,
                             builder: (context, snapshot) {
                               if (snapshot.connectionState ==
                                       ConnectionState.waiting &&

@@ -57,7 +57,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         statusBarColor: Colors.transparent,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFF173B6C),
+        backgroundColor: AppColors.primaryBlue,
         body: Stack(
           children: [
             // 1. Gambar Gelombang Atas dari Assets
@@ -93,7 +93,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ),
                 ),
 
-                // Bagian Bawah: Kartu Putih Rounded (diturunkan sedikit)
+                // Bagian Bawah: Kartu Putih Rounded
                 Expanded(
                   flex: 47,
                   child: Container(
@@ -109,7 +109,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       top: false,
                       child: Column(
                         children: [
-                          // Teks Judul & Subjudul (digeser agak ke atas)
+                          // Teks Judul & Subjudul
                           Expanded(
                             child: PageView.builder(
                               controller: _pageController,

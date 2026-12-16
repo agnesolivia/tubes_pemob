@@ -611,21 +611,25 @@ class _ProfileScreenState extends State<ProfileScreen> {
             backgroundColor: Colors.transparent,
             body: Stack(
               children: [
-                // Background gradasi atas
-                const Positioned.fill(
+// Background atas (Biru solid untuk Pelapor, gradasi biru-hijau untuk Admin & Teknisi)
+                Positioned.fill(
                   child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        colors: [
-                          Color(0xFF173B6C),
-                          Color(0xFF2563EB),
-                          Color(0xFF0F766E),
-                        ],
-                        stops: [0.0, 0.5, 1.0],
-                      ),
-                    ),
+                    decoration: user.role == UserRole.pelapor
+                        ? const BoxDecoration(
+                            color: AppColors.primaryBlue,
+                          )
+                        : const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                              colors: [
+                                Color(0xFF173B6C),
+                                Color(0xFF2563EB),
+                                Color(0xFF0F766E),
+                              ],
+                              stops: [0.0, 0.5, 1.0],
+                            ),
+                          ),
                   ),
                 ),
 

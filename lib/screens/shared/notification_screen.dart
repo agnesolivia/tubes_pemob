@@ -251,29 +251,35 @@ class _NotificationScreenState extends State<NotificationScreen> {
         return AnnotatedRegion<SystemUiOverlayStyle>(
           value: SystemUiOverlayStyle.light.copyWith(
             statusBarColor: Colors.transparent,
+            systemNavigationBarColor: AppColors.white,
+            systemNavigationBarIconBrightness: Brightness.dark,
           ),
           child: Scaffold(
             backgroundColor: Colors.transparent,
             body: Stack(
               children: [
-                // Background gradasi bagian bawah
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                        colors: [
-                         Color(0xFF173B6C),
-                         Color(0xFF2563EB),
-                         Color(0xFF0F766E),
-                        ],
-                        stops: [0.0, 0.5, 1.0],
-                      ),
-                    ),
+// Background atas (Biru solid untuk Pelapor, gradasi biru-hijau untuk Admin & Teknisi)
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration:
+                        (widget.userRole ?? _resolvedRole) == UserRole.pelapor
+                            ? const BoxDecoration(
+                                color: AppColors.primaryBlue,
+                              )
+                            : const BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
+                                  colors: [
+                                    Color(0xFF173B6C),
+                                    Color(0xFF2563EB),
+                                    Color(0xFF0F766E),
+                                  ],
+                                  stops: [0.0, 0.5, 1.0],
+                                ),
+                              ),
                   ),
                 ),
-
                 // 1. Gambar Gelombang Biru Atas
                 Positioned(
                   top: 0,
@@ -450,20 +456,23 @@ class _NotificationScreenState extends State<NotificationScreen> {
     final subtitle = unreadCount > 0
         ? '$unreadCount notifikasi belum dibaca'
         : 'Semua notifikasi sudah dibaca';
+    final isPelapor = (widget.userRole ?? _resolvedRole) == UserRole.pelapor;
 
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [
-            Color(0xFF173B6C), // Navy
-            Color(0xFF2563EB), // Royal Blue
-            Color(0xFF0F766E), // Teal
-          ],
-          stops: [0.0, 0.5, 1.0],
-        ),
-      ),
+      decoration: isPelapor
+          ? null
+          : const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
+                colors: [
+                  Color(0xFF173B6C), // Navy
+                  Color(0xFF2563EB), // Royal Blue
+                  Color(0xFF0F766E), // Teal
+                ],
+                stops: [0.0, 0.5, 1.0],
+              ),
+            ),
       child: SafeArea(
         bottom: false,
         child: SizedBox(
@@ -497,7 +506,6 @@ class _NotificationScreenState extends State<NotificationScreen> {
       ),
     );
   }
-
   // FILTER CHIPS (2 filter universal lintas role)
   Widget _buildFilterChips(int unreadCount) {
     return Padding(

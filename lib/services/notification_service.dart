@@ -53,7 +53,7 @@ class NotificationService {
     if (_isLocalNotifInitialized || kIsWeb) return;
 
     try {
-      const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const androidInit = AndroidInitializationSettings('@drawable/ic_notification');
       const darwinInit = DarwinInitializationSettings(
         requestAlertPermission: true,
         requestBadgePermission: true,
@@ -239,21 +239,22 @@ class NotificationService {
   Future<void> _showLocalNotification(NotificationModel notif) async {
     if (!_isLocalNotifInitialized || kIsWeb) return;
 
-    final details = NotificationDetails(
-      android: AndroidNotificationDetails(
-        _androidChannel.id,
-        _androidChannel.name,
-        channelDescription: _androidChannel.description,
-        importance: Importance.high,
-        priority: Priority.high,
-        icon: '@mipmap/ic_launcher',
-      ),
-      iOS: const DarwinNotificationDetails(
-        presentAlert: true,
-        presentBadge: true,
-        presentSound: true,
-      ),
-    );
+final details = NotificationDetails(
+  android: AndroidNotificationDetails(
+    _androidChannel.id,
+    _androidChannel.name,
+    channelDescription: _androidChannel.description,
+    importance: Importance.high,
+    priority: Priority.high,
+    icon: '@drawable/ic_notification',
+    color: const Color(0xFF2563EB),
+  ),
+  iOS: const DarwinNotificationDetails(
+    presentAlert: true,
+    presentBadge: true,
+    presentSound: true,
+  ),
+);
 
     final payload = jsonEncode({
       'notifId': notif.id,

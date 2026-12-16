@@ -38,55 +38,22 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
       []; // Menyimpan string Base64 hasil kompresi
   bool _isSubmitting = false;
 
-  // Daftar Gedung di Universitas Sumatera Utara (USU)
-  final List<String> _usuBuildings = const [
-    'Gedung Fasilkom-TI (Gedung A)',
-    'Gedung Fasilkom-TI (Gedung B)',
-    'Gedung Fasilkom-TI (Gedung C)',
-    'Gedung Fasilkom-TI (Gedung D)',
-    'Biro Pusat Administrasi (BPA) USU',
-    'Perpustakaan Pusat USU',
-    'Auditorium USU',
-    'Gedung Pancasila USU',
-    'Fakultas Teknik (FT) USU',
-    'Fakultas Kedokteran (FK) USU',
-    'Fakultas Ekonomi dan Bisnis (FEB) USU',
-    'Fakultas Hukum (FH) USU',
-    'Fakultas Ilmu Budaya (FIB) USU',
-    'Fakultas MIPA (FMIPA) USU',
-    'Fakultas Pertanian (FP) USU',
-    'Fakultas Ilmu Sosial dan Ilmu Politik (FISIP) USU',
-    'Fakultas Kesehatan Masyarakat (FKM) USU',
-    'Fakultas Farmasi (FF) USU',
-    'Fakultas Psikologi (FPsi) USU',
-    'Fakultas Keperawatan (FKep) USU',
-    'Fakultas Kedokteran Gigi (FKG) USU',
-    'Fakultas Kehutanan (Fahutan) USU',
-    'Fakultas Vokasi USU',
-    'Pusat Sistem Informasi (PSI) USU',
-    'Poliklinik USU',
-    'Masjid Dakwah USU',
-    'Gelanggang Mahasiswa USU',
-  ];
-
   String? _selectedBuilding;
   AssetModel? _selectedAsset;
   List<AssetModel> _allAssets = [];
   StreamSubscription<List<AssetModel>>? _assetsSub;
 
-  /// Gabungan gedung unik (case-insensitive) dari Firestore `assets` + daftar USU
+  /// Daftar gedung unik (case-insensitive) dari Firestore `assets`
   List<String> get _buildingOptions {
     final seen = <String>{};
     final result = <String>[];
-    for (final b in [
-      ..._allAssets.map((a) => a.gedung.trim()),
-      ..._usuBuildings,
-    ]) {
+    for (final b in _allAssets.map((a) => a.gedung.trim())) {
       final key = b.toLowerCase();
       if (b.isNotEmpty && seen.add(key)) {
         result.add(b);
       }
     }
+    result.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     return result;
   }
 

@@ -1,25 +1,25 @@
-import 'dart:ui';
 import 'dart:async';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:tubes_pemob/constants/app_colors.dart';
 import 'package:tubes_pemob/models/asset_model.dart';
+import 'package:tubes_pemob/models/report_model.dart';
 import 'package:tubes_pemob/models/user_model.dart';
+import 'package:tubes_pemob/screens/shared/history_aset_screen.dart';
+import 'package:tubes_pemob/services/asset_service.dart';
 import 'package:tubes_pemob/services/auth_service.dart';
 import 'package:tubes_pemob/services/report_service.dart';
 import 'package:tubes_pemob/services/storage_service.dart';
-import 'package:tubes_pemob/models/report_model.dart';
-import 'package:tubes_pemob/services/asset_service.dart';
-import 'package:tubes_pemob/screens/shared/history_aset_screen.dart';
 
 class CreateReportScreen extends StatefulWidget {
   final AssetModel? selectedAsset;
   final bool fromAssetHistory;
 
   const CreateReportScreen({
-    super.key, 
+    super.key,
     this.selectedAsset,
     this.fromAssetHistory = false,
   });
@@ -40,8 +40,22 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
 
   String? _selectedBuilding;
   AssetModel? _selectedAsset;
+  Stream<List<ReportModel>>? _activeAssetReportsStream;
   List<AssetModel> _allAssets = [];
   StreamSubscription<List<AssetModel>>? _assetsSub;
+
+  /// Menyimpan aset terpilih sekaligus meng-cache stream laporan aktifnya
+  /// agar tidak dibuat ulang di setiap ketikan kolom deskripsi.
+  void _setSelectedAsset(AssetModel? asset) {
+    if (_selectedAsset?.id == asset?.id) {
+      _selectedAsset = asset;
+      return;
+    }
+    _selectedAsset = asset;
+    _activeAssetReportsStream = asset == null
+        ? null
+        : ReportService.instance.streamActiveReportsByAsset(asset.id);
+  }
 
   /// Daftar gedung unik (case-insensitive) dari Firestore `assets`
   List<String> get _buildingOptions {
@@ -71,11 +85,12 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
     super.initState();
     final asset = widget.selectedAsset;
     if (asset != null) {
-      _selectedAsset = asset;
+      _setSelectedAsset(asset);
       _titleController.text = asset.nama;
       _selectedBuilding = asset.gedung;
-      _detailLocationController.text =
-          asset.ruangan.trim().isEmpty ? 'Area Umum' : asset.ruangan;
+      _detailLocationController.text = asset.ruangan.trim().isEmpty
+          ? 'Area Umum'
+          : asset.ruangan;
     }
     _assetsSub = AssetService.instance.streamAllAssets().listen((assets) {
       if (mounted) setState(() => _allAssets = assets);
@@ -96,7 +111,9 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
     if (_uploadedPhotos.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Maksimal 1 foto bukti kerusakan (batas ukuran Firestore).'),
+          content: Text(
+            'Maksimal 1 foto bukti kerusakan (batas ukuran Firestore).',
+          ),
         ),
       );
       return;
@@ -126,6 +143,7 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: AppColors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -147,123 +165,126 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
               maxChildSize: 0.88,
               expand: false,
               builder: (context, scrollController) {
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 40,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFCBD5E1),
-                            borderRadius: BorderRadius.circular(4),
+                return SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 40,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFCBD5E1),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Pilih Gedung di USU',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF0A0D14),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        onChanged: (value) {
-                          setModalState(() {
-                            searchQuery = value;
-                          });
-                        },
-                        style: GoogleFonts.plusJakartaSans(fontSize: 13.5),
-                        decoration: InputDecoration(
-                          hintText: 'Cari nama gedung atau fakultas...',
-                          hintStyle: GoogleFonts.plusJakartaSans(
-                            fontSize: 13.5,
-                            color: const Color(0xFF8A94A6),
-                          ),
-                          prefixIcon: const Icon(
-                            Icons.search_rounded,
-                            color: AppColors.primaryBlue,
-                            size: 20,
-                          ),
-                          filled: true,
-                          fillColor: const Color(0xFFF4F7FC),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(24),
-                            borderSide: BorderSide.none,
+                        const SizedBox(height: 16),
+                        Text(
+                          'Pilih Gedung',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            color: const Color(0xFF0A0D14),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      Expanded(
-                        child: ListView.separated(
-                          controller: scrollController,
-                          itemCount: filteredBuildings.length,
-                          separatorBuilder: (_, _) => const Divider(
-                            height: 1,
-                            color: Color(0xFFF1F5F9),
+                        const SizedBox(height: 12),
+                        TextField(
+                          onChanged: (value) {
+                            setModalState(() {
+                              searchQuery = value;
+                            });
+                          },
+                          style: GoogleFonts.plusJakartaSans(fontSize: 13.5),
+                          decoration: InputDecoration(
+                            hintText: 'Cari nama gedung atau fakultas...',
+                            hintStyle: GoogleFonts.plusJakartaSans(
+                              fontSize: 13.5,
+                              color: const Color(0xFF8A94A6),
+                            ),
+                            prefixIcon: const Icon(
+                              Icons.search_rounded,
+                              color: AppColors.primaryBlue,
+                              size: 20,
+                            ),
+                            filled: true,
+                            fillColor: const Color(0xFFF4F7FC),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide.none,
+                            ),
                           ),
-                          itemBuilder: (context, index) {
-                            final building = filteredBuildings[index];
-                            final isSelected = _selectedBuilding == building;
-                            return ListTile(
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              leading: Icon(
-                                Icons.apartment_rounded,
-                                color: isSelected
-                                    ? AppColors.primaryBlue
-                                    : const Color(0xFF64748B),
-                                size: 20,
-                              ),
-                              title: Text(
-                                building,
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 13.5,
-                                  fontWeight: isSelected
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
+                        ),
+                        const SizedBox(height: 10),
+                        Expanded(
+                          child: ListView.separated(
+                            controller: scrollController,
+                            itemCount: filteredBuildings.length,
+                            separatorBuilder: (_, __) => const Divider(
+                              height: 1,
+                              color: Color(0xFFF1F5F9),
+                            ),
+                            itemBuilder: (context, index) {
+                              final building = filteredBuildings[index];
+                              final isSelected = _selectedBuilding == building;
+                              return ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                leading: Icon(
+                                  Icons.apartment_rounded,
                                   color: isSelected
                                       ? AppColors.primaryBlue
-                                      : const Color(0xFF0A0D14),
+                                      : const Color(0xFF64748B),
+                                  size: 20,
                                 ),
-                              ),
-                              trailing: isSelected
-                                  ? const Icon(
-                                      Icons.check_circle_rounded,
-                                      color: AppColors.primaryBlue,
-                                      size: 20,
-                                    )
-                                  : null,
-                              onTap: () {
-                                setState(() {
-                                  if (_selectedBuilding?.toLowerCase() !=
-                                      building.toLowerCase()) {
-                                    if (_selectedAsset != null) {
-                                      _titleController.clear();
-                                      _detailLocationController.clear();
+                                title: Text(
+                                  building,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 13.5,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: isSelected
+                                        ? AppColors.primaryBlue
+                                        : const Color(0xFF0A0D14),
+                                  ),
+                                ),
+                                trailing: isSelected
+                                    ? const Icon(
+                                        Icons.check_circle_rounded,
+                                        color: AppColors.primaryBlue,
+                                        size: 20,
+                                      )
+                                    : null,
+                                onTap: () {
+                                  setState(() {
+                                    if (_selectedBuilding?.toLowerCase() !=
+                                        building.toLowerCase()) {
+                                      if (_selectedAsset != null) {
+                                        _titleController.clear();
+                                        _detailLocationController.clear();
+                                      }
+                                      _setSelectedAsset(null);
                                     }
-                                    _selectedAsset = null;
-                                  }
-                                  _selectedBuilding = building;
-                                });
-                                Navigator.pop(context);
-                              },
-                            );
-                          },
+                                    _selectedBuilding = building;
+                                  });
+                                  Navigator.pop(context);
+                                },
+                              );
+                            },
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 );
               },
@@ -303,6 +324,7 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: AppColors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
@@ -321,8 +343,9 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
                 }
               }
               if (q.isEmpty) return true;
-              final ruangLabel =
-                  a.ruangan.trim().isEmpty ? 'area umum' : a.ruangan.toLowerCase();
+              final ruangLabel = a.ruangan.trim().isEmpty
+                  ? 'area umum'
+                  : a.ruangan.toLowerCase();
               return a.nama.toLowerCase().contains(q) ||
                   ruangLabel.contains(q) ||
                   a.kategori.toLowerCase().contains(q);
@@ -334,210 +357,220 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
               maxChildSize: 0.88,
               expand: false,
               builder: (context, scrollController) {
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 40,
-                          height: 4,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFCBD5E1),
-                            borderRadius: BorderRadius.circular(4),
+                return SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 40,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFCBD5E1),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Pilih Aset di $_selectedBuilding',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFF0A0D14),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      TextField(
-                        onChanged: (v) => setModalState(() => searchQuery = v),
-                        style: GoogleFonts.plusJakartaSans(fontSize: 13.5),
-                        decoration: InputDecoration(
-                          hintText: 'Cari ruangan atau nama aset (mis. Kursi#01)...',
-                          hintStyle: GoogleFonts.plusJakartaSans(
-                            fontSize: 13,
-                            color: const Color(0xFF8A94A6),
-                          ),
-                          prefixIcon: const Icon(
-                            Icons.search_rounded,
-                            color: AppColors.primaryBlue,
-                            size: 20,
-                          ),
-                          filled: true,
-                          fillColor: const Color(0xFFF4F7FC),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(24),
-                            borderSide: BorderSide.none,
-                          ),
-                        ),
-                      ),
-
-                      if (roomOptions.isNotEmpty || hasAreaUmum) ...[
-                        const SizedBox(height: 10),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              _buildRoomFilterChip(
-                                label: 'Semua',
-                                isSelected: selectedRoom == null,
-                                onTap: () =>
-                                    setModalState(() => selectedRoom = null),
-                              ),
-                              if (hasAreaUmum)
-                                _buildRoomFilterChip(
-                                  label: 'Area Umum / Tanpa Ruangan',
-                                  isSelected: selectedRoom == '',
-                                  onTap: () =>
-                                      setModalState(() => selectedRoom = ''),
-                                ),
-                              ...roomOptions.map(
-                                (room) => _buildRoomFilterChip(
-                                  label: room,
-                                  isSelected: selectedRoom?.toLowerCase() ==
-                                      room.toLowerCase(),
-                                  onTap: () =>
-                                      setModalState(() => selectedRoom = room),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-
-                      const SizedBox(height: 10),
-                      // Opsi Resmi: Fasilitas Lainnya / Tidak Terdaftar (assetId: null)
-                      ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-                        leading: const Icon(
-                          Icons.add_circle_outline_rounded,
-                          color: AppColors.accentOrange,
-                        ),
-                        title: Text(
-                          'Fasilitas Lainnya / Tidak Terdaftar',
+                        const SizedBox(height: 16),
+                        Text(
+                          'Pilih Aset di $_selectedBuilding',
                           style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13.5,
-                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
                             color: const Color(0xFF0A0D14),
                           ),
                         ),
-                        subtitle: Text(
-                          'Isi nama fasilitas & ruangan secara manual',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 11.5,
-                            color: const Color(0xFF64748B),
+                        const SizedBox(height: 12),
+                        TextField(
+                          onChanged: (v) =>
+                              setModalState(() => searchQuery = v),
+                          style: GoogleFonts.plusJakartaSans(fontSize: 13.5),
+                          decoration: InputDecoration(
+                            hintText:
+                                'Cari ruangan atau nama aset (mis. Kursi#01)...',
+                            hintStyle: GoogleFonts.plusJakartaSans(
+                              fontSize: 13,
+                              color: const Color(0xFF8A94A6),
+                            ),
+                            prefixIcon: const Icon(
+                              Icons.search_rounded,
+                              color: AppColors.primaryBlue,
+                              size: 20,
+                            ),
+                            filled: true,
+                            fillColor: const Color(0xFFF4F7FC),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide.none,
+                            ),
                           ),
                         ),
-                        trailing: _selectedAsset == null
-                            ? const Icon(
-                                Icons.check_circle_rounded,
-                                color: AppColors.primaryBlue,
-                                size: 20,
-                              )
-                            : null,
-                        onTap: () {
-                          setState(() {
-                            if (_selectedAsset != null) {
-                              _titleController.clear();
-                              _detailLocationController.clear();
-                            }
-                            _selectedAsset = null;
-                          });
-                          Navigator.pop(context);
-                        },
-                      ),
-                      const Divider(height: 1, color: Color(0xFFE2E8F0)),
-                      Expanded(
-                        child: filtered.isEmpty
-                            ? Center(
-                                child: Text(
-                                  'Belum ada aset terdaftar di gedung ini.\nGunakan opsi "Fasilitas Lainnya" di atas.',
-                                  textAlign: TextAlign.center,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 12.5,
-                                    color: const Color(0xFF64748B),
+
+                        if (roomOptions.isNotEmpty || hasAreaUmum) ...[
+                          const SizedBox(height: 10),
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                _buildRoomFilterChip(
+                                  label: 'Semua',
+                                  isSelected: selectedRoom == null,
+                                  onTap: () =>
+                                      setModalState(() => selectedRoom = null),
+                                ),
+                                if (hasAreaUmum)
+                                  _buildRoomFilterChip(
+                                    label: 'Area Umum / Tanpa Ruangan',
+                                    isSelected: selectedRoom == '',
+                                    onTap: () =>
+                                        setModalState(() => selectedRoom = ''),
+                                  ),
+                                ...roomOptions.map(
+                                  (room) => _buildRoomFilterChip(
+                                    label: room,
+                                    isSelected:
+                                        selectedRoom?.toLowerCase() ==
+                                        room.toLowerCase(),
+                                    onTap: () => setModalState(
+                                      () => selectedRoom = room,
+                                    ),
                                   ),
                                 ),
-                              )
-                            : ListView.separated(
-                                controller: scrollController,
-                                itemCount: filtered.length,
-                                separatorBuilder: (_, __) => const Divider(
-                                  height: 1,
-                                  color: Color(0xFFF1F5F9),
-                                ),
-                                itemBuilder: (context, index) {
-                                  final asset = filtered[index];
-                                  final isSelected =
-                                      _selectedAsset?.id == asset.id;
-                                  return ListTile(
-                                    contentPadding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 2,
+                              ],
+                            ),
+                          ),
+                        ],
+
+                        const SizedBox(height: 10),
+                        // Opsi Resmi: Fasilitas Lainnya / Tidak Terdaftar (assetId: null)
+                        ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                          ),
+                          leading: const Icon(
+                            Icons.add_circle_outline_rounded,
+                            color: AppColors.accentOrange,
+                          ),
+                          title: Text(
+                            'Fasilitas Lainnya / Tidak Terdaftar',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF0A0D14),
+                            ),
+                          ),
+                          subtitle: Text(
+                            'Isi nama fasilitas & ruangan secara manual',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11.5,
+                              color: const Color(0xFF64748B),
+                            ),
+                          ),
+                          trailing: _selectedAsset == null
+                              ? const Icon(
+                                  Icons.check_circle_rounded,
+                                  color: AppColors.primaryBlue,
+                                  size: 20,
+                                )
+                              : null,
+                          onTap: () {
+                            setState(() {
+                              if (_selectedAsset != null) {
+                                _titleController.clear();
+                                _detailLocationController.clear();
+                              }
+                              _setSelectedAsset(null);
+                            });
+                            Navigator.pop(context);
+                          },
+                        ),
+                        const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                        Expanded(
+                          child: filtered.isEmpty
+                              ? Center(
+                                  child: Text(
+                                    'Belum ada aset terdaftar di gedung ini.\nGunakan opsi "Fasilitas Lainnya" di atas.',
+                                    textAlign: TextAlign.center,
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 12.5,
+                                      color: const Color(0xFF64748B),
                                     ),
-                                    leading: Icon(
-                                      Icons.inventory_2_outlined,
-                                      color: isSelected
-                                          ? AppColors.primaryBlue
-                                          : const Color(0xFF64748B),
-                                      size: 20,
-                                    ),
-                                    title: Text(
-                                      asset.nama,
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 13.5,
-                                        fontWeight: isSelected
-                                            ? FontWeight.w700
-                                            : FontWeight.w600,
+                                  ),
+                                )
+                              : ListView.separated(
+                                  controller: scrollController,
+                                  itemCount: filtered.length,
+                                  separatorBuilder: (_, __) => const Divider(
+                                    height: 1,
+                                    color: Color(0xFFF1F5F9),
+                                  ),
+                                  itemBuilder: (context, index) {
+                                    final asset = filtered[index];
+                                    final isSelected =
+                                        _selectedAsset?.id == asset.id;
+                                    return ListTile(
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 2,
+                                          ),
+                                      leading: Icon(
+                                        Icons.inventory_2_outlined,
                                         color: isSelected
                                             ? AppColors.primaryBlue
-                                            : const Color(0xFF0A0D14),
+                                            : const Color(0xFF64748B),
+                                        size: 20,
                                       ),
-                                    ),
-                                    subtitle: Text(
-                                    '${asset.ruangan.trim().isEmpty ? 'Area Umum' : asset.ruangan} • ${asset.kategori}',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 11.5,
-                                        color: const Color(0xFF64748B),
+                                      title: Text(
+                                        asset.nama,
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 13.5,
+                                          fontWeight: isSelected
+                                              ? FontWeight.w700
+                                              : FontWeight.w600,
+                                          color: isSelected
+                                              ? AppColors.primaryBlue
+                                              : const Color(0xFF0A0D14),
+                                        ),
                                       ),
-                                    ),
-                                    trailing: isSelected
-                                        ? const Icon(
-                                            Icons.check_circle_rounded,
-                                            color: AppColors.primaryBlue,
-                                            size: 20,
-                                          )
-                                        : null,
-                                    onTap: () {
-                                      setState(() {
-                                        _selectedAsset = asset;
-                                        _titleController.text = asset.nama;
-                                        _detailLocationController.text =
-                                          asset.ruangan.trim().isEmpty
+                                      subtitle: Text(
+                                        '${asset.ruangan.trim().isEmpty ? 'Area Umum' : asset.ruangan} • ${asset.kategori}',
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 11.5,
+                                          color: const Color(0xFF64748B),
+                                        ),
+                                      ),
+                                      trailing: isSelected
+                                          ? const Icon(
+                                              Icons.check_circle_rounded,
+                                              color: AppColors.primaryBlue,
+                                              size: 20,
+                                            )
+                                          : null,
+                                      onTap: () {
+                                        setState(() {
+                                          _setSelectedAsset(asset);
+                                          _titleController.text = asset.nama;
+                                          _detailLocationController.text =
+                                              asset.ruangan.trim().isEmpty
                                               ? 'Area Umum'
                                               : asset.ruangan;
-                                      });
-                                      Navigator.pop(context);
-                                    },
-                                  );
-                                },
-                              ),
-                      ),
-                    ],
+                                        });
+                                        Navigator.pop(context);
+                                      },
+                                    );
+                                  },
+                                ),
+                        ),
+                      ],
+                    ),
                   ),
                 );
               },
@@ -587,14 +620,17 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
     final firebaseUser = AuthService.instance.currentUser;
     if (firebaseUser == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sesi login tidak ditemukan. Silakan masuk ulang.')),
+        const SnackBar(
+          content: Text('Sesi login tidak ditemukan. Silakan masuk ulang.'),
+        ),
       );
       return;
     }
 
     setState(() => _isSubmitting = true);
     try {
-      final pelapor = await AuthService.instance.getUserData(firebaseUser.uid) ??
+      final pelapor =
+          await AuthService.instance.getUserData(firebaseUser.uid) ??
           UserModel(
             uid: firebaseUser.uid,
             nama: firebaseUser.displayName ?? 'Pengguna Kampus',
@@ -625,7 +661,9 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Laporan berhasil dikirim dan menunggu verifikasi Admin.'),
+          content: Text(
+            'Laporan berhasil dikirim dan menunggu verifikasi Admin.',
+          ),
           backgroundColor: AppColors.primaryBlue,
           behavior: SnackBarBehavior.floating,
         ),
@@ -923,7 +961,9 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
                                                       return const SizedBox(
                                                         width: 74,
                                                         height: 74,
-                                                        child: Icon(Icons.broken_image),
+                                                        child: Icon(
+                                                          Icons.broken_image,
+                                                        ),
                                                       );
                                                     }
                                                     return Image.memory(
@@ -991,7 +1031,7 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
 
                             const SizedBox(height: 18),
 
-                            // 4a. Lokasi (Pilih Gedung di USU)
+                            // 4a. Lokasi (Pilih Gedung)
                             _buildRequiredLabel('Lokasi'),
                             const SizedBox(height: 8),
                             InkWell(
@@ -1042,7 +1082,7 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
 
                             const SizedBox(height: 18),
 
-                          // 4b. Pilih Aset di Gedung Tersebut (dari Firestore `assets` atau Fasilitas Lainnya)
+                            // 4b. Pilih Aset di Gedung Tersebut (dari Firestore `assets` atau Fasilitas Lainnya)
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
@@ -1124,8 +1164,8 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
                                         _selectedAsset != null
                                             ? _selectedAsset!.nama
                                             : (_selectedBuilding == null
-                                                ? 'Pilih gedung terlebih dahulu'
-                                                : 'Fasilitas Lainnya'),
+                                                  ? 'Pilih gedung terlebih dahulu'
+                                                  : 'Fasilitas Lainnya'),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: GoogleFonts.plusJakartaSans(
@@ -1144,12 +1184,10 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
                               ),
                             ),
 
-                            if (_selectedAsset != null)
+                            if (_selectedAsset != null &&
+                                _activeAssetReportsStream != null)
                               StreamBuilder<List<ReportModel>>(
-                                stream: ReportService.instance
-                                    .streamActiveReportsByAsset(
-                                  _selectedAsset!.id,
-                                ),
+                                stream: _activeAssetReportsStream,
                                 builder: (context, snap) {
                                   final activeCount = snap.data?.length ?? 0;
                                   if (activeCount == 0) {
@@ -1197,7 +1235,7 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
 
                             const SizedBox(height: 18),
 
-                            // 6. Deskripsi + Counter 0/100
+                            // 6. Deskripsi + Counter 0/300
                             _buildRequiredLabel('Deskripsi'),
                             const SizedBox(height: 8),
                             TextFormField(
@@ -1344,7 +1382,9 @@ class _CreateReportScreenState extends State<CreateReportScreen> {
                                 ],
                               ),
                               child: ElevatedButton(
-                                onPressed: _isSubmitting ? null : _onSubmitReport,
+                                onPressed: _isSubmitting
+                                    ? null
+                                    : _onSubmitReport,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: AppColors.primaryBlue,
                                   foregroundColor: AppColors.white,

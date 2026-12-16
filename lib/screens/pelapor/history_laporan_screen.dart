@@ -42,11 +42,11 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
   final _searchController = TextEditingController();
 
   final _filters = const [
-    'Semua', 
+    'Semua',
     'Menunggu',
-    'Diproses', 
-    'Selesai', 
-    'Ditolak'
+    'Diproses',
+    'Selesai',
+    'Ditolak',
   ];
 
   int _filterIndex = 0;
@@ -68,6 +68,8 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
   void didUpdateWidget(covariant RiwayatLaporanPage oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.filterRequestVersion != oldWidget.filterRequestVersion) {
+      _searchController.clear();
+      _query = '';
       _filterIndex = widget.initialFilterIndex;
     }
   }
@@ -382,8 +384,8 @@ class _RiwayatLaporanPageState extends State<RiwayatLaporanPage> {
 
   Widget _buildEmptyState() {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(32, 24, 32, 105),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

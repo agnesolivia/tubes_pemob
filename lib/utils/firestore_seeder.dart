@@ -668,18 +668,18 @@ class FirestoreSeeder {
       // Komentari atau hapus blok ini untuk kembali ke setelan awal
       // (otomatis assign ke akun `role == 'pelapor'` pertama yang ditemukan).
       // =====================================================================
-      // if ((data['email'] as String? ?? '').trim().toLowerCase() ==
-      //     'richardlim@students.usu.ac.id') {
-      //   pelaporId = doc.id;
-      //   if (nama.isNotEmpty) pelaporNama = nama;
-      //   if (role == 'admin') {
-      //     adminIds.add(doc.id);
-      //     if (nama.isNotEmpty && adminNama == 'Admin SnaFix') {
-      //       adminNama = nama;
-      //     }
-      //   }
-      //   continue;
-      // }
+      if ((data['email'] as String? ?? '').trim().toLowerCase() ==
+          'ric.lim119@gmail.com') {
+        pelaporId = doc.id;
+        if (nama.isNotEmpty) pelaporNama = nama;
+        if (role == 'admin') {
+          adminIds.add(doc.id);
+          if (nama.isNotEmpty && adminNama == 'Admin SnaFix') {
+            adminNama = nama;
+          }
+        }
+        continue;
+      }
       // =====================================================================
 
       // =====================================================================
@@ -688,7 +688,7 @@ class FirestoreSeeder {
       // (otomatis assign ke akun `role == 'teknisi'` pertama yang ditemukan).
       // =====================================================================
       if ((data['email'] as String? ?? '').trim().toLowerCase() ==
-          'limrichard119@gmail.com') {
+          'ri.clim119@gmail.com') {
         teknisiId = doc.id;
         if (nama.isNotEmpty) teknisiNama = nama;
         if (role == 'admin') {
